@@ -118,3 +118,97 @@ def usd():
     h = get('https://nationalbank.kz/rss/get_rates.cfm?fdate=' + __import__('datetime').date.today().strftime('%d.%m.%Y'))
     m = re.search(r'<title>USD</title>\s*<description>([\d.]+)', h)
     return float(m.group(1)) if m else None
+
+# ---------- каталог монет: фото с nationalbank.kz, цены Нацбанка из каталога AgAuTa ----------
+NB = 'https://nationalbank.kz'
+NB_LISTS = ['kollekcionnye-monety-iz-serebra-new', 'kollekcionnye-monety-iz-zolota-new',
+            'kollekcionnye-monety-iz-nedragocennyh-metallov-new',
+            'kollekcionnye-monety-posvyashchennye-yubileynym-datam', 'investicionnye-monety-']
+AGAUTA = 'https://arma64n.github.io/allkzcoins/data.json'
+
+def _all_pages(url):
+    """Страница и все её ?page=N."""
+    first = get(url)
+    last = max([int(x) for x in re.findall(r'[?&]page=(\d+)', first)] or [1])
+    sep = '&' if '?' in url else '?'
+    rest = [get(f'{url}{sep}page={p}') for p in range(2, last + 1)]
+    return [first] + rest
+
+def _nb_cards(html_):
+    out = []
+    for chunk in html_.split('class="card-coin card-coin')[1:]:
+        t = re.search(r'card-coin__title">\s*(.*?)\s*</div>', chunk, re.S)
+        if not t: continue
+        rows = {clean(a).rstrip(':'): clean(b) for a, b in
+                re.findall(r'<td class="text-gray">(.*?)</td>\s*<td class="text-right">(.*?)</td>', chunk, re.S)}
+        front = re.search(r'card-coin__image--front" src="([^"]+)"', chunk)
+        back = re.search(r'card-coin__image--back" src="([^"]+)"', chunk)
+        date = rows.get('Дата выпуска в обращение', '')
+        out.append({'name': clean(t.group(1)), 'year': date[-4:], 'nom': re.sub(r'\D', '', rows.get('Номинал', '')),
+                    'metal': rows.get('Содержание металла', ''), 'w': num(re.sub(r'[^\d.,]', '', rows.get('Вес', ''))),
+                    'img': NB + front.group(1) if front else '', 'back': NB + back.group(1) if back else ''})
+    return out
+
+def nb_catalog():
+    """Все монеты из каталога nationalbank.kz с фото."""
+    cats = set()
+    for slug in NB_LISTS:
+        for h in _all_pages(f'{NB}/ru/news/{slug}'):
+            cats |= set(re.findall(r'/ru/catalog/categories/detail/(\d+)', h))
+    cards = []
+    with cf.ThreadPoolExecutor(6) as ex:
+        for pages in ex.map(lambda c: _all_pages(f'{NB}/ru/catalog/categories/detail/{c}'), sorted(cats, key=int)):
+            for h in pages: cards += _nb_cards(h)
+    return [c for c in cards if c['img']]
+
+def agauta():
+    """Цены реализации Нацбанка из каталога AgAuTa (classy-dango-d9c21e.netlify.app)."""
+    out = []
+    for c in json.loads(get(AGAUTA)):
+        if not c.get('price'): continue
+        out.append({'name': c.get('title_ru') or c.get('title') or '', 'year': str(c.get('prod_date') or '')[:4],
+                    'nom': re.sub(r'\D', '', str(c.get('nominal') or '')), 'metal': c.get('metal') or '',
+                    'w': c.get('weight'), 'p': c['price']})
+    return out
+
+def _norm(s):
+    s = re.sub(r'\([^)]*\)', ' ', (s or '').lower().replace('ё', 'е'))
+    return ' '.join(re.findall(r'[a-zа-яәіңғүұқөһǵńúý0-9]+', s))
+
+def _metal(s):
+    s = (s or '').lower()
+    return 'au' if 'au' in s else 'ag' if 'ag' in s else 'pd' if 'pd' in s else 'base'
+
+def match_attrs(registry, items, keep):
+    """Сопоставляет монеты по номиналу, году (±1), весу, металлу и названию. -> {id: {поля из keep}}"""
+    idx = {}
+    for r in registry:
+        idx.setdefault(str(r.get('nom') or '').replace(' ', ''), []).append(r)
+    gkey = lambda x: (str(x.get('nom') or '').replace(' ', ''), str(x.get('year') or ''),
+                      round(float(x.get('w') or 0), 1), _metal(x.get('metal')))
+    icount, rcount = {}, {}
+    for it in items: icount[gkey(it)] = icount.get(gkey(it), 0) + 1
+    for r in registry: rcount[gkey(r)] = rcount.get(gkey(r), 0) + 1
+    out = {}
+    for it in items:
+        n, y = _norm(it['name']), int(it['year'] or 0)
+        scored = []
+        for r in idx.get(it['nom'], []):
+            dy = abs(int(r['year']) - y) if r.get('year') else 0  # у инвестиционных монет года нет
+            if dy > 1: continue
+            wm = bool(r.get('w') and it.get('w') and abs(float(r['w']) - float(it['w'])) < 0.06
+                      and _metal(r.get('metal')) == _metal(it.get('metal')))
+            s = difflib.SequenceMatcher(None, _norm(r['name']), n).ratio() + 0.8 * wm - 0.2 * dy
+            scored.append((s, wm, dy, r))
+        if not scored: continue
+        scored.sort(key=lambda x: -x[0])
+        bs, _, _, best = scored[0]
+        if bs < 0.95:
+            # названия на разных языках: берём, только если и там, и там это единственная монета
+            # с таким номиналом, годом, весом и металлом
+            same = [x for x in scored if x[1] and x[2] == 0]
+            if len(same) != 1 or icount[gkey(it)] != 1 or rcount[gkey(same[0][3])] != 1: continue
+            bs, _, _, best = same[0]
+        if best['id'] not in out or out[best['id']]['s'] < bs:
+            out[best['id']] = {**{k: it[k] for k in keep}, 's': round(bs, 2)}
+    return out

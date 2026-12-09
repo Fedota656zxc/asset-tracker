@@ -177,8 +177,8 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
       <button class="btn" id="addreg">Добавить в каталог</button>
     </div>
     <details class="info"><summary>Откуда цены</summary>
-      <p>Каталог и все серии коллекционных монет с сайта nationalbank.kz на 09.12.2026, включая выпуски 2025–2026. Для инвестиционных монет Altyn Barys и Kokbori указана отпускная цена из прайса Нацбанка на 09.12.2026. Для остальных цена считается по содержанию металла, это нижняя граница: коллекционные монеты обычно продаются дороже. Рыночную цену по аукционам и продажам вписывайте в поле «Своя цена» или при добавлении монеты.</p>
-      <p>Рыночная цена (метка «рынок») — цена продажи монеты у дилера yes-coin.kz, магазина коллекционных монет Казахстана. Она есть примерно у половины монет каталога; нажмите на метку, чтобы открыть монету у дилера. Если запустить приложение на компьютере через start.bat, эти цены, акции KASE, золото и курс доллара обновляются сами.</p>
+      <p>Каталог и все серии коллекционных монет с сайта nationalbank.kz на 09.12.2026, включая выпуски 2025–2026. Цена НБ (метка «цена НБ») — цена реализации Нацбанка из каталога AgAuTa (classy-dango-d9c21e.netlify.app); если металл в монете стоит дороже, берётся цена по металлу. Для монет без цены НБ цена считается по содержанию металла, это нижняя граница: коллекционные монеты обычно продаются дороже. Рыночную цену по аукционам и продажам вписывайте в поле «Своя цена» или при добавлении монеты.</p>
+      <p>Рыночная цена (метка «рынок») — цена продажи монеты у дилера yes-coin.kz, магазина коллекционных монет Казахстана. Она есть примерно у половины монет каталога; нажмите на метку, чтобы открыть монету у дилера. Если запустить приложение на компьютере через start.bat, эти цены, цены НБ, фото монет с nationalbank.kz, акции KASE, золото и курс доллара обновляются сами. Порядок цены: своя → рынок → цена НБ → по металлу.</p>
       <p id="metalsrc"></p>
     </details>
   </section>
@@ -262,9 +262,13 @@ const findK=(q,n)=>{q=q.trim().toLowerCase();return KS.filter(r=>!q||(r.t+' '+r.
 const NBI=Object.fromEntries(NB.map(r=>[r.id,r]));
 const regOf=id=>NBI[id]||S.custom.find(r=>r.id===id);
 const metalVal=r=>(r.au||0)*(+S.gold||0)+(r.ag||0)*(+S.silver||0);
-const priceOf=r=>!r?0:S.prices[r.id]!=null&&S.prices[r.id]!==''?+S.prices[r.id]:r.price!=null?+r.price:MK[r.id]?.p!=null?+MK[r.id].p:r.sell!=null?+r.sell:metalVal(r);
+let NBP={},NBIMG={};
+const nbP=r=>NBP[r.id]!=null?+NBP[r.id]:r.sell!=null?+r.sell:null;
+const autoP=r=>{if(MK[r.id]?.p!=null)return{p:+MK[r.id].p,src:'mk'};const n=nbP(r),m=metalVal(r);return n!=null&&n>=m?{p:n,src:'nb'}:m?{p:m,src:'metal'}:{p:0,src:''}};
+const priceOf=r=>!r?0:S.prices[r.id]!=null&&S.prices[r.id]!==''?+S.prices[r.id]:r.price!=null?+r.price:autoP(r).p;
 const label=r=>r?`${r.name}${r.nom?' · '+r.nom+' ₸':''}${r.year?' · '+r.year:''}`:'Нет в реестре';
-const thumb=r=>r&&typeof r.img==='string'&&r.img.startsWith('data:image/jpeg;base64,')?`<img class="cimg" src="${r.img}" alt="" loading="lazy">`:`<span class="cimg ph"><svg><use href="#i-coins"/></svg></span>`;
+const nbImg=r=>{const u=r&&NBIMG[r.id]?.[0];return typeof u==='string'&&u.startsWith('https://nationalbank.kz/')?u:''};
+const thumb=r=>r&&typeof r.img==='string'&&r.img.startsWith('data:image/jpeg;base64,')?`<img class="cimg" src="${r.img}" alt="" loading="lazy">`:nbImg(r)?`<img class="cimg" src="${esc(nbImg(r))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="cimg ph"><svg><use href="#i-coins"/></svg></span>`;
 const NBS=NB.filter(r=>r.sell!=null).concat(NB.filter(r=>r.sell==null&&r.img),NB.filter(r=>r.sell==null&&!r.img));
 const allReg=()=>NBS.concat(S.custom);
 const find=(q,n)=>{q=q.trim().toLowerCase();const out=[];for(const r of allReg()){if(!q||(r.name+' '+r.year+' '+r.metal+' '+r.nom+' '+(r.ser||'')).toLowerCase().includes(q)){out.push(r);if(out.length>=n)break}}return out};
@@ -307,7 +311,7 @@ function render(){
 function drawReg(){
   const list=find($('rq').value,40),total=allReg().length;
   $('regcount').textContent=`${total} монет`;
-  $('regbody').innerHTML=list.map(r=>`<tr><td><div class="ci">${thumb(r)}<div>${esc(r.name)}${r.nom?' · '+esc(r.nom)+' ₸':''}<div class="note">${[r.ser,r.tir?'тираж '+r.tir:'',r.q].filter(Boolean).map(esc).join(' · ')}</div></div></div></td><td>${esc(r.year||'')}</td><td>${esc(r.metal)}${r.w?`<div class="note">${r.w} г</div>`:''}</td><td class="n">${MK[r.id]?`${fmt(MK[r.id].p)}<div><a class="tag mk" href="${esc(MK[r.id].url)}" target="_blank" rel="noopener">рынок</a></div>`:r.sell!=null?`${fmt(r.sell)}<div><span class="tag nb">прайс НБ</span></div>`:r.au||r.ag?`${fmt(metalVal(r))}<div><span class="tag">по металлу</span></div>`:'—'}</td><td class="n"><input type="number" min="0" placeholder="${r.price!=null?+r.price:'Своя цена, ₸'}" value="${S.prices[r.id]??''}" data-reg="${esc(r.id)}" aria-label="Своя цена ${esc(r.name)}"></td></tr>`).join('')||'<tr><td colspan="5" class="note">Ничего не нашлось</td></tr>';
+  $('regbody').innerHTML=list.map(r=>`<tr><td><div class="ci">${thumb(r)}<div>${esc(r.name)}${r.nom?' · '+esc(r.nom)+' ₸':''}<div class="note">${[r.ser,r.tir?'тираж '+r.tir:'',r.q].filter(Boolean).map(esc).join(' · ')}</div></div></div></td><td>${esc(r.year||'')}</td><td>${esc(r.metal)}${r.w?`<div class="note">${r.w} г</div>`:''}</td><td class="n">${(a=>a.src==='mk'?`${fmt(a.p)}<div><a class="tag mk" href="${esc(MK[r.id].url)}" target="_blank" rel="noopener">рынок</a></div>`:a.src==='nb'?`${fmt(a.p)}<div><span class="tag nb">цена НБ</span></div>`:a.src==='metal'?`${fmt(a.p)}<div><span class="tag">по металлу</span></div>`:'—')(autoP(r))}${MK[r.id]&&nbP(r)!=null?`<div class="note">НБ: ${fmt(nbP(r))}</div>`:''}</td><td class="n"><input type="number" min="0" placeholder="${r.price!=null?+r.price:'Своя цена, ₸'}" value="${S.prices[r.id]??''}" data-reg="${esc(r.id)}" aria-label="Своя цена ${esc(r.name)}"></td></tr>`).join('')||'<tr><td colspan="5" class="note">Ничего не нашлось</td></tr>';
   $('regmore').textContent=list.length>=40?'Показаны первые 40. Уточните поиск.':'';
   drawK();
 }
@@ -384,6 +388,8 @@ async function pullLive(force){
   try{
     const d=await (await fetch('/api/prices'+(force?'?force=1':''),{cache:'no-store'})).json();
     if(d.coins?.data)MK=d.coins.data;
+    if(d.nbprice?.data)NBP=d.nbprice.data;
+    if(d.nbimg?.data)NBIMG=d.nbimg.data;
     if(d.kase?.data?.length){KS.length=0;KS.push(...d.kase.data);KI=Object.fromEntries(KS.map(r=>[r.t,r]))}
     if(d.gold?.data?.p)S.gold=d.gold.data.p;
     if(d.usd?.data)S.usd=d.usd.data;

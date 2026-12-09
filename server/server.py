@@ -1,6 +1,7 @@
 """Локальный сервер «Мои активы».
 Запуск: python server/server.py  (или start.bat). Открывает http://127.0.0.1:8765
-Отдаёт приложение и /api/prices со свежими ценами: монеты (yes-coin.kz), акции (KASE), золото и курс (Нацбанк)."""
+Отдаёт приложение и /api/prices со свежими ценами: монеты (yes-coin.kz и цены Нацбанка из каталога AgAuTa),
+фото монет (nationalbank.kz), акции (KASE), золото и курс (Нацбанк)."""
 import json, os, sys, threading, time, webbrowser, traceback
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 sys.path.insert(0, os.path.dirname(__file__))
@@ -11,7 +12,7 @@ except Exception: pass
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, 'data', 'live_cache.json')
 PORT = int(os.environ.get('PORT', 8765))
-TTL = {'kase': 15 * 60, 'gold': 60 * 60, 'usd': 60 * 60, 'coins': 6 * 3600}
+TTL = {'kase': 15 * 60, 'gold': 60 * 60, 'usd': 60 * 60, 'coins': 6 * 3600, 'nbprice': 6 * 3600, 'nbimg': 24 * 3600}
 REG = json.load(open(os.path.join(ROOT, 'data', 'registry.json'), encoding='utf-8'))
 lock = threading.Lock()
 try: cache = json.load(open(CACHE, encoding='utf-8'))
@@ -24,6 +25,10 @@ def fetch(name):
     if name == 'usd': return market.usd()
     if name == 'coins':
         return {k: {kk: v[kk] for kk in ('p', 'url', 'title')} for k, v in market.match(REG, market.yes_coin()).items()}
+    if name == 'nbprice':
+        return {k: v['p'] for k, v in market.match_attrs(REG, market.agauta(), ['p']).items()}
+    if name == 'nbimg':
+        return {k: [v['img'], v['back']] for k, v in market.match_attrs(REG, market.nb_catalog(), ['img', 'back']).items()}
 
 def refresh(force=False):
     with lock:
