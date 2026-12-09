@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Мои активы</title>
-<meta name="claude:search" content="Личный учёт активов в тенге: коллекционные монеты, депозиты, банковские счета и акции на одной странице. Монеты добавляются кнопкой плюс из каталога Нацбанка (около 700 монет, все серии) с оценкой по содержанию золота и серебра, цену можно задать свою. Оформлено как главный экран банковского приложения: тёмно-синяя карта с общим капиталом, кнопки быстрого добавления, структура портфеля и списки активов. Акции выбираются из списка всех бумаг Казахстанской фондовой биржи KASE с ценой последней сделки. Рыночные цены монет берутся у дилера yes-coin.kz. Похоже на портфельный трекер или домашнюю бухгалтерию.">
+<meta name="claude:search" content="Личный учёт активов в тенге: коллекционные монеты, депозиты, банковские счета и акции на одной странице. Монеты добавляются кнопкой плюс из каталога монет РК AgAuTa (около 600 монет, все серии) с ценой реализации Нацбанка и фото с nationalbank.kz, цену можно задать свою. Оформлено как главный экран банковского приложения: тёмно-синяя карта с общим капиталом, кнопки быстрого добавления, структура портфеля и списки активов. Акции выбираются из списка всех бумаг Казахстанской фондовой биржи KASE с ценой последней сделки. Похоже на портфельный трекер или домашнюю бухгалтерию.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -166,7 +166,7 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
   <div class="sec"><h2>Портфель</h2></div>
   <div class="grid" id="cards"></div>
 
-  <div class="sec"><h2>Каталог монет Нацбанка</h2><span class="note" id="regcount"></span></div>
+  <div class="sec"><h2>Каталог монет РК</h2><span class="note" id="regcount"></span></div>
   <section class="card">
     <div class="search"><svg><use href="#i-search"/></svg><input id="rq" placeholder="Поиск: меркурий, планеты, 2025, Au" aria-label="Поиск по каталогу"></div>
     <div class="scroll"><table class="reg"><thead><tr><th>Монета</th><th>Год</th><th>Металл</th><th style="text-align:right">Цена, ₸</th><th style="text-align:right">Своя цена, ₸</th></tr></thead><tbody id="regbody"></tbody></table></div>
@@ -177,8 +177,8 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
       <button class="btn" id="addreg">Добавить в каталог</button>
     </div>
     <details class="info"><summary>Откуда цены</summary>
-      <p>Каталог и все серии коллекционных монет с сайта nationalbank.kz на 09.12.2026, включая выпуски 2025–2026. Цена НБ (метка «цена НБ») — цена реализации Нацбанка из каталога AgAuTa (classy-dango-d9c21e.netlify.app); если металл в монете стоит дороже, берётся цена по металлу. Для монет без цены НБ цена считается по содержанию металла, это нижняя граница: коллекционные монеты обычно продаются дороже. Рыночную цену по аукционам и продажам вписывайте в поле «Своя цена» или при добавлении монеты.</p>
-      <p>Рыночная цена (метка «рынок») — цена продажи монеты у дилера yes-coin.kz, магазина коллекционных монет Казахстана. Она есть примерно у половины монет каталога; нажмите на метку, чтобы открыть монету у дилера. Если запустить приложение на компьютере через start.bat, эти цены, цены НБ, фото монет с nationalbank.kz, акции KASE, золото и курс доллара обновляются сами. Порядок цены: своя → рынок → цена НБ → по металлу.</p>
+      <p>Каталог монет РК — из каталога AgAuTa (classy-dango-d9c21e.netlify.app): названия, серии, металл, вес, тираж и цена реализации Нацбанка (метка «цена НБ»). Фото монет — с сайта nationalbank.kz. Если у монеты нет цены в каталоге, цена считается по содержанию металла (метка «по металлу»). Свою цену, например по аукционам и продажам, вписывайте в поле «Своя цена» или при добавлении монеты — она важнее цены из каталога.</p>
+      <p>Если запустить приложение на компьютере через start.bat, каталог и цены монет, фото, акции KASE, золото и курс доллара обновляются сами.</p>
       <p id="metalsrc"></p>
     </details>
   </section>
@@ -216,7 +216,7 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
 
 <script id="nbrk" type="application/json">/*REGISTRY*/</script>
 <script id="kase" type="application/json">/*KASE*/</script>
-<script id="market" type="application/json">/*MARKET*/</script>
+<script id="idmap" type="application/json">/*IDMAP*/</script>
 <script>
 {
 const KEY='assets-v1';
@@ -233,7 +233,7 @@ const sample=()=>{
   const ag=NB.find(r=>/^Ag 925/.test(r.metal)&&r.w>20)||NB[0];
   return{
   usd:463.09,gold:GOLD0,silver:SILVER0,prices:{},custom:[],
-  coins:[{id:'c1',reg:'n629',qty:1,buy:180000,date:'2018-03-15'},{id:'c2',reg:ag?.id,qty:3}].filter(c=>c.reg),
+  coins:[{id:'c1',reg:NB.find(r=>r.au>0&&r.sell&&r.img)?.id,qty:1,buy:180000,date:'2018-03-15'},{id:'c2',reg:ag?.id,qty:3}].filter(c=>c.reg),
   deposits:[{id:'d1',bank:'Сберегательный',amount:1500000,rate:15.5,end:'2027-06-01'}],
   accounts:[{id:'a1',bank:'Карта',amount:240000,cur:'KZT'},{id:'a2',bank:'Долларовый счёт',amount:800,cur:'USD'}],
   stocks:[{id:'s1',ticker:'KCEL',k:1,qty:40,price:3100,cur:'KZT',buy:2600},{id:'s3',ticker:'KSPI',k:1,qty:2,price:41182,cur:'KZT'},{id:'s2',ticker:'AAPL',qty:3,price:230,cur:'USD'}],sprices:{}
@@ -242,7 +242,9 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.coins)S=sample();
 if(S.registry){S.custom=S.registry.map(r=>({id:r.id,name:r.name,metal:r.metal||'',price:+r.price||0}));delete S.registry;delete S.regUpdated}
-S.custom=S.custom||[];S.prices=S.prices||{};if(S.gold==null)S.gold=GOLD0;if(S.silver==null)S.silver=SILVER0;
+S.custom=S.custom||[];S.prices=S.prices||{};
+{const M=(()=>{try{return JSON.parse(document.getElementById('idmap').textContent)}catch(e){return{}}})();  // старый каталог -> новый
+ S.coins.forEach(c=>{if(M[c.reg])c.reg=M[c.reg]});for(const k of Object.keys(S.prices))if(M[k]){S.prices[M[k]]??=S.prices[k];delete S.prices[k]}}if(S.gold==null)S.gold=GOLD0;if(S.silver==null)S.silver=SILVER0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -251,7 +253,6 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const toKzt=(v,cur)=>cur==='USD'?v*(+S.usd||0):v;
 const KS=(()=>{try{return JSON.parse(document.getElementById('kase').textContent)}catch(e){return[]}})();
 let KI=Object.fromEntries(KS.map(r=>[r.t,r]));
-let MK=(()=>{try{return JSON.parse(document.getElementById('market').textContent)}catch(e){return{}}})();
 S.sprices=S.sprices||{};S.stocks.forEach(x=>{if(!x.k&&KI[x.ticker]&&KI[x.ticker].p!=null&&KI[x.ticker].cur===x.cur)x.k=1});
 const fmtP=n=>(+n||0).toLocaleString('ru-RU',{maximumFractionDigits:2});
 const kPrice=t=>S.sprices[t]!=null&&S.sprices[t]!==''?+S.sprices[t]:KI[t]?.p;
@@ -259,17 +260,17 @@ const stPrice=x=>x.k&&kPrice(x.ticker)!=null?kPrice(x.ticker):+x.price||0;
 const stCur=x=>x.k&&KI[x.ticker]?KI[x.ticker].cur:x.cur;
 const curSign=c=>c==='USD'?'$':'₸';
 const findK=(q,n)=>{q=q.trim().toLowerCase();return KS.filter(r=>!q||(r.t+' '+r.n).toLowerCase().includes(q)).slice(0,n)};
-const NBI=Object.fromEntries(NB.map(r=>[r.id,r]));
+let NBI=Object.fromEntries(NB.map(r=>[r.id,r]));
 const regOf=id=>NBI[id]||S.custom.find(r=>r.id===id);
 const metalVal=r=>(r.au||0)*(+S.gold||0)+(r.ag||0)*(+S.silver||0);
-let NBP={},NBIMG={};
-const nbP=r=>NBP[r.id]!=null?+NBP[r.id]:r.sell!=null?+r.sell:null;
-const autoP=r=>{if(MK[r.id]?.p!=null)return{p:+MK[r.id].p,src:'mk'};const n=nbP(r),m=metalVal(r);return n!=null&&n>=m?{p:n,src:'nb'}:m?{p:m,src:'metal'}:{p:0,src:''}};
+let NBIMG={};
+const autoP=r=>{const n=r.sell!=null?+r.sell:null;return n?{p:n,src:'nb'}:metalVal(r)?{p:metalVal(r),src:'metal'}:{p:0,src:''}};
 const priceOf=r=>!r?0:S.prices[r.id]!=null&&S.prices[r.id]!==''?+S.prices[r.id]:r.price!=null?+r.price:autoP(r).p;
 const label=r=>r?`${r.name}${r.nom?' · '+r.nom+' ₸':''}${r.year?' · '+r.year:''}`:'Нет в реестре';
-const nbImg=r=>{const u=r&&NBIMG[r.id]?.[0];return typeof u==='string'&&u.startsWith('https://nationalbank.kz/')?u:''};
+const okImg=u=>typeof u==='string'&&u.startsWith('https://nationalbank.kz/')?u:'';
+const nbImg=r=>r?okImg(NBIMG[r.id]?.[0])||okImg(r.img):'';
 const thumb=r=>r&&typeof r.img==='string'&&r.img.startsWith('data:image/jpeg;base64,')?`<img class="cimg" src="${r.img}" alt="" loading="lazy">`:nbImg(r)?`<img class="cimg" src="${esc(nbImg(r))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="cimg ph"><svg><use href="#i-coins"/></svg></span>`;
-const NBS=NB.filter(r=>r.sell!=null).concat(NB.filter(r=>r.sell==null&&r.img),NB.filter(r=>r.sell==null&&!r.img));
+let NBS;const sortNB=()=>{NBS=NB.filter(r=>r.sell).concat(NB.filter(r=>!r.sell))};sortNB();
 const allReg=()=>NBS.concat(S.custom);
 const find=(q,n)=>{q=q.trim().toLowerCase();const out=[];for(const r of allReg()){if(!q||(r.name+' '+r.year+' '+r.metal+' '+r.nom+' '+(r.ser||'')).toLowerCase().includes(q)){out.push(r);if(out.length>=n)break}}return out};
 const val={
@@ -311,7 +312,7 @@ function render(){
 function drawReg(){
   const list=find($('rq').value,40),total=allReg().length;
   $('regcount').textContent=`${total} монет`;
-  $('regbody').innerHTML=list.map(r=>`<tr><td><div class="ci">${thumb(r)}<div>${esc(r.name)}${r.nom?' · '+esc(r.nom)+' ₸':''}<div class="note">${[r.ser,r.tir?'тираж '+r.tir:'',r.q].filter(Boolean).map(esc).join(' · ')}</div></div></div></td><td>${esc(r.year||'')}</td><td>${esc(r.metal)}${r.w?`<div class="note">${r.w} г</div>`:''}</td><td class="n">${(a=>a.src==='mk'?`${fmt(a.p)}<div><a class="tag mk" href="${esc(MK[r.id].url)}" target="_blank" rel="noopener">рынок</a></div>`:a.src==='nb'?`${fmt(a.p)}<div><span class="tag nb">цена НБ</span></div>`:a.src==='metal'?`${fmt(a.p)}<div><span class="tag">по металлу</span></div>`:'—')(autoP(r))}${MK[r.id]&&nbP(r)!=null?`<div class="note">НБ: ${fmt(nbP(r))}</div>`:''}</td><td class="n"><input type="number" min="0" placeholder="${r.price!=null?+r.price:'Своя цена, ₸'}" value="${S.prices[r.id]??''}" data-reg="${esc(r.id)}" aria-label="Своя цена ${esc(r.name)}"></td></tr>`).join('')||'<tr><td colspan="5" class="note">Ничего не нашлось</td></tr>';
+  $('regbody').innerHTML=list.map(r=>`<tr><td><div class="ci">${thumb(r)}<div>${esc(r.name)}${r.nom?' · '+esc(r.nom)+' ₸':''}<div class="note">${[r.ser,r.tir?'тираж '+r.tir:'',r.q].filter(Boolean).map(esc).join(' · ')}</div></div></div></td><td>${esc(r.year||'')}</td><td>${esc(r.metal)}${r.w?`<div class="note">${r.w} г</div>`:''}</td><td class="n">${(a=>a.src==='nb'?`${fmt(a.p)}<div><span class="tag nb">цена НБ</span></div>`:a.src==='metal'?`${fmt(a.p)}<div><span class="tag">по металлу</span></div>`:'—')(autoP(r))}</td><td class="n"><input type="number" min="0" placeholder="${r.price!=null?+r.price:'Своя цена, ₸'}" value="${S.prices[r.id]??''}" data-reg="${esc(r.id)}" aria-label="Своя цена ${esc(r.name)}"></td></tr>`).join('')||'<tr><td colspan="5" class="note">Ничего не нашлось</td></tr>';
   $('regmore').textContent=list.length>=40?'Показаны первые 40. Уточните поиск.':'';
   drawK();
 }
@@ -387,8 +388,7 @@ async function pullLive(force){
   $('live').textContent='Обновляю цены…';
   try{
     const d=await (await fetch('/api/prices'+(force?'?force=1':''),{cache:'no-store'})).json();
-    if(d.coins?.data)MK=d.coins.data;
-    if(d.nbprice?.data)NBP=d.nbprice.data;
+    if(d.catalog?.data?.length){NB.length=0;NB.push(...d.catalog.data);NBI=Object.fromEntries(NB.map(r=>[r.id,r]));sortNB()}
     if(d.nbimg?.data)NBIMG=d.nbimg.data;
     if(d.kase?.data?.length){KS.length=0;KS.push(...d.kase.data);KI=Object.fromEntries(KS.map(r=>[r.t,r]))}
     if(d.gold?.data?.p)S.gold=d.gold.data.p;

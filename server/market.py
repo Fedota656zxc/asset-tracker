@@ -1,5 +1,6 @@
-"""Сбор рыночных цен: монеты (yes-coin.kz), акции (kase.kz), золото (nationalbank.kz). Только стандартная библиотека Python."""
-import re, html, json, urllib.request, concurrent.futures as cf, difflib
+"""Сбор данных: каталог монет (AgAuTa) с фото (nationalbank.kz), акции (kase.kz), золото и курс (nationalbank.kz).
+Только стандартная библиотека Python."""
+import re, html, json, hashlib, urllib.request, concurrent.futures as cf, difflib
 
 UA = {'User-Agent': 'Mozilla/5.0 (asset-tracker local)'}
 
@@ -37,65 +38,6 @@ def num(s):
     try: return float(s)
     except ValueError: return None
 
-# ---------- монеты ----------
-YC = 'https://yes-coin.kz'
-def yc_page(p):
-    h = get(f'{YC}/catalog/monety-kazahstana/?p={p}')
-    out = []
-    for chunk in h.split('item-card__inner')[1:]:
-        t = re.search(r'<a([^>]*item-card__title[^>]*)>(.*?)</a>', chunk, re.S)
-        href = re.search(r'href="([^"]+)"', t.group(1)) if t else None
-        pr = re.search(r'rs-price-new">\s*([\d\s\xa0]+)', chunk)
-        if not t or not pr or not href: continue
-        im = re.search(r'class="rs-image"[^>]*src="([^"]+)"', chunk)
-        out.append({'title': clean(t.group(2)), 'url': YC + href.group(1), 'p': num(pr.group(1)), 'img': YC + im.group(1) if im else ''})
-    return out, h
-
-def yes_coin():
-    first, h = yc_page(1)
-    last = max([int(x) for x in re.findall(r'\?p=(\d+)', h)] or [1])
-    items = first
-    with cf.ThreadPoolExecutor(6) as ex:
-        for res, _ in ex.map(yc_page, range(2, last + 1)): items += res
-    return [i for i in items if i['p']]
-
-STOP = set('серия тенге монета монеты из серебра золота серебро золото нейзильбер нейзильбера proof года лет г гр в и на с о к по для рк казахстана'.split())
-def words(s):
-    s = s.lower().replace('ё', 'е')
-    return {w for w in re.findall(r'[a-zа-яәіңғүұқөһ0-9]+', s) if len(w) > 2 and w not in STOP and not w.isdigit()}
-
-def nominal(title):
-    m = re.search(r'(\d[\d\s]*)\s*тенге', title)
-    return re.sub(r'\D', '', m.group(1)) if m else None
-
-def match(registry, items):
-    """registry: [{id,name,nom,ser,...}] -> {id: {p,url,title}}"""
-    by_nom = {}
-    for r in registry: by_nom.setdefault(str(r.get('nom') or '').replace(' ', ''), []).append(r)
-    out = {}
-    for it in items:
-        nom = nominal(it['title'])
-        cands = by_nom.get(nom, []) if nom else registry
-        tw = words(it['title'])
-        ns = 'нейзильбер' in it['title'].lower() or it['p'] < 5000
-        best, score = [], 0.0
-        for r in cands:
-            rw = words(r['name'] + ' ' + (r.get('ser') or ''))
-            nw = words(r['name'])
-            if not nw or not (tw & nw): continue
-            precious = bool(r.get('au') or r.get('ag'))
-            if ns and precious: continue
-            sc = len(tw & rw) / len(tw | rw) + 0.5 * len(tw & nw) / len(nw)
-            if not ns and not precious and not nom: continue
-            sc += 0.2 * difflib.SequenceMatcher(None, r['name'].lower(), it['title'].lower()).ratio()
-            if sc > score + 1e-9: best, score = [r], sc
-            elif abs(sc - score) < 1e-9: best.append(r)
-        if score >= 0.7:
-            for r in best:
-                if r['id'] not in out or out[r['id']]['s'] < score:
-                    out[r['id']] = {'p': it['p'], 'url': it['url'], 'title': it['title'], 's': round(score, 2)}
-    return out
-
 # ---------- акции ----------
 def kase():
     h = get('https://kase.kz/ru/markets/shares-and-adr-gdr')
@@ -119,7 +61,7 @@ def usd():
     m = re.search(r'<title>USD</title>\s*<description>([\d.]+)', h)
     return float(m.group(1)) if m else None
 
-# ---------- каталог монет: фото с nationalbank.kz, цены Нацбанка из каталога AgAuTa ----------
+# ---------- фото монет с nationalbank.kz ----------
 NB = 'https://nationalbank.kz'
 NB_LISTS = ['kollekcionnye-monety-iz-serebra-new', 'kollekcionnye-monety-iz-zolota-new',
             'kollekcionnye-monety-iz-nedragocennyh-metallov-new',
@@ -161,19 +103,18 @@ def nb_catalog():
             for h in pages: cards += _nb_cards(h)
     return [c for c in cards if c['img']]
 
-def agauta():
-    """Цены реализации Нацбанка из каталога AgAuTa (classy-dango-d9c21e.netlify.app)."""
-    out = []
-    for c in json.loads(get(AGAUTA)):
-        if not c.get('price'): continue
-        out.append({'name': c.get('title_ru') or c.get('title') or '', 'year': str(c.get('prod_date') or '')[:4],
-                    'nom': re.sub(r'\D', '', str(c.get('nominal') or '')), 'metal': c.get('metal') or '',
-                    'w': c.get('weight'), 'p': c['price']})
-    return out
+_LAT = [('sh', 'ш'), ('ch', 'ч'), ('a', 'а'), ('á', 'а'), ('b', 'б'), ('c', 'ц'), ('d', 'д'), ('e', 'е'), ('f', 'ф'),
+        ('g', 'г'), ('ǵ', 'г'), ('h', 'х'), ('i', 'и'), ('ı', 'ы'), ('j', 'ж'), ('k', 'к'), ('l', 'л'), ('m', 'м'),
+        ('n', 'н'), ('ń', 'н'), ('o', 'о'), ('ó', 'о'), ('p', 'п'), ('q', 'к'), ('r', 'р'), ('s', 'с'), ('t', 'т'),
+        ('u', 'у'), ('ú', 'у'), ('v', 'в'), ('w', 'в'), ('x', 'кс'), ('y', 'ы'), ('ý', 'у'), ('z', 'з')]
+_KZ = str.maketrans('әғқңөұүһіё', 'агкноуухие')
 
 def _norm(s):
-    s = re.sub(r'\([^)]*\)', ' ', (s or '').lower().replace('ё', 'е'))
-    return ' '.join(re.findall(r'[a-zа-яәіңғүұқөһǵńúý0-9]+', s))
+    """Нижний регистр, без скобок; казахская латиница и кириллица -> упрощённая русская кириллица."""
+    s = re.sub(r'\([^)]*\)', ' ', (s or '').lower())
+    for a, b in _LAT: s = s.replace(a, b)
+    s = s.translate(_KZ)
+    return ' '.join(re.findall(r'[а-я0-9]+', s))
 
 def _metal(s):
     s = (s or '').lower()
@@ -212,3 +153,34 @@ def match_attrs(registry, items, keep):
         if best['id'] not in out or out[best['id']]['s'] < bs:
             out[best['id']] = {**{k: it[k] for k in keep}, 's': round(bs, 2)}
     return out
+
+# ---------- новый каталог: монеты из AgAuTa, фото с nationalbank.kz ----------
+
+def _fine(metal, el):
+    m = re.search(el + r'\s*(\d{3})(?:[.,](\d))?', metal or '')
+    return float(m.group(1) + '.' + (m.group(2) or '0')) / 1000 if m else 0
+
+def catalog():
+    """Каталог монет РК из AgAuTa (classy-dango-d9c21e.netlify.app). Цена — цена реализации Нацбанка."""
+    out = []
+    for c in json.loads(get(AGAUTA)):
+        name = c.get('title_ru') or c.get('title') or ''
+        nom = re.sub(r'\D', '', str(c.get('nominal') or ''))
+        date = str(c.get('prod_date') or '')
+        metal, w = c.get('metal') or '', float(c.get('weight') or 0)
+        key = f"{name}|{nom}|{date}|{metal}|{w}"
+        only = len(re.findall(r'\b(Au|Ag)\b', metal)) <= 1   # у биметаллических вес металла неизвестен
+        out.append({'id': 'k' + hashlib.sha1(key.encode('utf-8')).hexdigest()[:10], 'name': name, 'year': date[:4],
+                    'date': date, 'nom': nom, 'metal': metal, 'w': w,
+                    'au': round(w * _fine(metal, 'Au'), 3) if only else 0, 'ag': round(w * _fine(metal, 'Ag'), 3) if only else 0,
+                    'q': c.get('quality') or '', 'tir': str(c.get('circulation') or ''), 'ser': c.get('series') or '',
+                    'sell': c.get('price') or None})
+    seen = set()
+    for r in out:                                   # одинаковые записи — разводим id
+        while r['id'] in seen: r['id'] += 'x'
+        seen.add(r['id'])
+    return out
+
+def catalog_images(cat):
+    """{id: [аверс, реверс]} — фото с nationalbank.kz для монет каталога."""
+    return {k: [v['img'], v['back']] for k, v in match_attrs(cat, nb_catalog(), ['img', 'back']).items()}
