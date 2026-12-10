@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Мои активы</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Активы">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f4f7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0f14">
 <meta name="claude:search" content="Личный учёт активов в тенге: коллекционные монеты, депозиты, банковские счета и акции на одной странице. Монеты добавляются кнопкой плюс из каталога монет РК AgAuTa (около 600 монет, все серии) с ценой реализации Нацбанка и фото с nationalbank.kz, цену можно задать свою. Оформлено как главный экран банковского приложения: тёмно-синяя карта с общим капиталом, кнопки быстрого добавления, структура портфеля и списки активов. Акции выбираются из списка всех бумаг Казахстанской фондовой биржи KASE с ценой последней сделки. Похоже на портфельный трекер или домашнюю бухгалтерию.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -17,7 +26,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f2f4f7,#0c0f14);--surf:light-dark(#ffffff,#151a22);--surf2:light-dark(#f6f7f9,#1c222c);--ink:light-dark(#101828,#eef1f6);--mut:light-dark(#667085,#98a2b3);--line:light-dark(#e6e9ee,#262d39);--pri:light-dark(#1f5af6,#5b8cff);--gold:#d6a62a;--up:light-dark(#0f9d58,#3ccf8e);--dn:light-dark(#d92d20,#ff6b5f);--navy1:#0d1f3c;--navy2:#1b3b6f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{height:100%}
+html{height:100%;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;font-feature-settings:"tnum";overflow-x:clip}
 h1,h2,h3{margin:0;letter-spacing:-.01em}
 .wrap{max-width:1120px;margin:0 auto;padding:0 max(16px,4vw)}
@@ -397,14 +406,19 @@ async function pullLive(force){
     if(d.kase?.data?.length){KS.length=0;KS.push(...d.kase.data);KI=Object.fromEntries(KS.map(r=>[r.t,r]))}
     if(d.gold?.data?.p)S.gold=d.gold.data.p;
     if(d.usd?.data)S.usd=d.usd.data;
-    const ts=Math.max(...Object.values(d).map(v=>v.ts||0));
-    $('live').className='live on';$('live').textContent='Цены обновлены '+new Date(ts*1000).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    const ts=Math.max(...Object.values(d).map(v=>v.ts||0)),t=new Date(ts*1000);
+    const hm=t.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});  // без связи цены могут быть вчерашними — тогда с датой
+    $('live').className='live on';$('live').textContent='Цены обновлены '+(t.toDateString()===new Date().toDateString()?hm:t.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' '+hm);
     $('live').title='Нажмите, чтобы обновить сейчас';
     render();
   }catch(e){$('live').className='live';$('live').textContent='Нет связи с сервером цен'}
 }
 $('live').onclick=()=>{if(LIVE_OK)pullLive(true)};
 pullLive();if(LIVE_OK)setInterval(pullLive,15*60*1000);
+// на сайте — работа без интернета (sw.js); локально не нужна
+if(LIVE_OK&&!LOCAL&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+// приложение на телефоне долго висит в фоне — при возврате обновляем цены
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&LIVE_OK)pullLive()});
 }
 </script>
 </body>

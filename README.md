@@ -40,3 +40,12 @@
 - `index.src.html` — само приложение; `build.py` собирает из него `index.html` с данными из `data/`.
   `python build.py --update` сначала скачивает свежий каталог монет с фото и акции KASE.
 - `server/server.py` — сервер, `server/market.py` — сбор каталога, фото и цен с сайтов.
+- `manifest.webmanifest`, `sw.js`, `icons/` — приложение для телефона (установка на экран «Домой», работа без интернета).
+  Иконки рисует `python tools/make_icons.py`.
+- `.github/workflows/pages.yml` и `server/collect.py` — версия в интернете: GitHub Actions раз в 15 минут
+  собирает цены в `prices.json` и публикует приложение на GitHub Pages.
+
+## На айфоне
+
+Откройте https://fedota656zxc.github.io/asset-tracker/ в Safari → «Поделиться» → «На экран „Домой“».
+Данные с компьютера переносятся кнопками «Скопировать данные» и «Вставить данные».

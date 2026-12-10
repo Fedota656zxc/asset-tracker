@@ -58,7 +58,10 @@ class H(SimpleHTTPRequestHandler):
             self.send_header('Content-Type', 'application/json; charset=utf-8')
             self.send_header('Cache-Control', 'no-store'); self.end_headers(); self.wfile.write(body); return
         if self.path in ('/', ''): self.path = '/index.html'
-        if not self.path.startswith('/index.html'): self.send_error(404); return
+        p = self.path.split('?')[0]
+        if not (p == '/index.html' or p == '/manifest.webmanifest'
+                or (p.startswith('/icons/') and p.endswith('.png') and '..' not in p)):
+            self.send_error(404); return
         super().do_GET()
 
 def loop():

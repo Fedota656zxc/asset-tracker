@@ -36,7 +36,7 @@ jobs:
         run: |
           python build.py
           mkdir -p _site
-          cp index.html _site/
+          cp -r index.html manifest.webmanifest sw.js icons _site/
           python server/collect.py _site/prices.json "${{ steps.pages.outputs.base_url }}/prices.json"
 
       - uses: actions/upload-pages-artifact@v3
