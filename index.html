@@ -98,6 +98,11 @@ main{padding:24px 0 48px}
 .rows li[data-edit]{cursor:pointer}
 .rows li[data-edit]:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:-3px}
 .btn.danger{color:var(--dn)}
+.sync{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.sync h3{font-size:15px;font-weight:700}
+.note.dn{color:var(--dn)}.note.ok{color:var(--up)}
+.dlg ol{margin:0;padding-left:20px;font-size:14px;line-height:1.55}
+.dlg a{color:var(--pri)}
 .dlg .head{display:flex;align-items:center;gap:12px}
 .dlg .sum{font-size:14px;color:var(--mut)}
 .dlg .sum b{color:var(--ink)}
@@ -229,7 +234,7 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
       <label for="gold">Золото, ₸ за грамм<input id="gold" type="number" min="0" step="0.01"></label>
       <label for="silver">Серебро, ₸ за грамм<input id="silver" type="number" min="0" step="0.01"></label>
     </div>
-    <p class="note">Данные хранятся только в этом браузере. Чтобы перенести их на другое устройство, скопируйте и вставьте там.</p>
+    <p class="note">Данные хранятся в этом браузере. Чтобы они сами совпадали на компьютере и телефоне, включите синхронизацию ниже. Или перенесите вручную: скопируйте и вставьте на другом устройстве.</p>
     <div class="tools">
       <button class="btn" id="copy">Скопировать данные</button>
       <button class="btn" id="showimp">Вставить данные</button>
@@ -238,6 +243,11 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
     <div id="imp" hidden style="margin-top:12px">
       <textarea id="impText" rows="4" style="width:100%;margin-bottom:10px" placeholder="Вставьте сюда скопированные данные" aria-label="Данные для импорта"></textarea>
       <div><button class="btn main" id="doimp">Загрузить</button></div>
+    </div>
+    <div class="sync">
+      <h3>Синхронизация компьютер ↔ телефон</h3>
+      <p class="note" id="syncst"></p>
+      <div class="tools"><button class="btn" id="syncset">Настроить</button><button class="btn" id="syncnow" hidden>Синхронизировать сейчас</button></div>
     </div>
   </section>
 </main>
@@ -276,7 +286,7 @@ if(S.registry){S.custom=S.registry.map(r=>({id:r.id,name:r.name,metal:r.metal||'
 S.custom=S.custom||[];S.prices=S.prices||{};
 {const M=(()=>{try{return JSON.parse(document.getElementById('idmap').textContent)}catch(e){return{}}})();  // старый каталог -> новый
  S.coins.forEach(c=>{if(M[c.reg])c.reg=M[c.reg]});for(const k of Object.keys(S.prices))if(M[k]){S.prices[M[k]]??=S.prices[k];delete S.prices[k]}}if(S.gold==null)S.gold=GOLD0;if(S.silver==null)S.silver=SILVER0;
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{onSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('ru-RU');
@@ -490,6 +500,11 @@ function open(k){
 }
 $('dlg').addEventListener('close',()=>{
   const rv=$('dlg').returnValue;
+  if(mode==='sync'){
+    if(rv==='off'){sync=null;cfgSave();lastPushed=null;syncStatus('Выключена на этом устройстве. Данные в облаке остались.');toast('Синхронизация выключена');return}
+    if(rv==='ok')syncConnect($('stok').value.trim(),$('spass').value);
+    return;
+  }
   if(mode==='edit'&&rv==='del'){const k=editK,i=S[k].findIndex(x=>x.id===editId);if(i<0)return;const x=S[k].splice(i,1)[0];render();toast('Удалено',()=>S[k].splice(i,0,x));return}
   if(rv!=='ok')return;
   if(mode==='edit')return applyEdit();
@@ -590,6 +605,124 @@ $('addreg').onclick=()=>{const n=$('newcoin').value.trim(),p=+$('newprice').valu
 $('usd').onchange=()=>{S.usd=Math.max(0,+$('usd').value||0);render()};
 $('gold').onchange=()=>{S.gold=Math.max(0,+$('gold').value||0);render()};
 $('silver').onchange=()=>{S.silver=Math.max(0,+$('silver').value||0);render()};
+// ---------- синхронизация: закрытый Gist на GitHub, данные шифруются на устройстве ----------
+// Ключ AES-GCM получается из пароля (PBKDF2, соль хранится в Gist), в Gist лежит только шифр.
+// Токен и ключ — в localStorage этого устройства (assets-sync), в «Скопировать данные» не попадают.
+// Конфликт: побеждает более позднее изменение пользователя (S.editedAt), цены и график его не меняют.
+const SYNC_KEY='assets-sync',GIST_FILE='moi-aktivy.enc.json',GH='https://api.github.com';
+const TOKEN_URL='https://github.com/settings/tokens/new?scopes=gist&description='+encodeURIComponent('Мои активы');
+let sync=(()=>{try{const c=JSON.parse(localStorage.getItem(SYNC_KEY));return c&&c.token&&c.gistId&&c.key?c:null}catch(e){return null}})();
+let lastUserFp=null,lastPushed=null,pushTimer=null,syncBusy=false,syncAgain=false,syncErr=false;
+const userFp=()=>JSON.stringify([S.coins,S.deposits,S.accounts,S.stocks,S.custom,S.prices,S.sprices,S.silver]);
+function onSave(){
+  const fp=userFp();
+  if(lastUserFp!==null&&fp!==lastUserFp)S.editedAt=Date.now();
+  lastUserFp=fp;
+  if(sync){clearTimeout(pushTimer);pushTimer=setTimeout(()=>{if(JSON.stringify(S)!==lastPushed)syncNow()},3000)}
+}
+const b64=u8=>{let s='';for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode(...u8.subarray(i,i+8192));return btoa(s)};
+const ub64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(pass,salt){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt']);
+}
+const keyOf=raw=>crypto.subtle.importKey('raw',ub64(raw),'AES-GCM',false,['encrypt','decrypt']);
+async function seal(key,salt,obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+  return JSON.stringify({app:'moi-aktivy',v:1,salt,iv:b64(iv),data:b64(new Uint8Array(ct))});
+}
+async function unseal(key,txt){
+  const p=JSON.parse(txt);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub64(p.iv)},key,ub64(p.data))));
+}
+async function gh(path,opt={},token=sync?.token){
+  const r=await fetch(GH+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  return r.json();
+}
+async function gistText(g){
+  const f=g.files?.[GIST_FILE];if(!f)return null;
+  return f.truncated?(await fetch(f.raw_url,{cache:'no-store'})).text():f.content;
+}
+async function findGist(token){
+  for(let p=1;p<=10;p++){
+    const l=await gh(`/gists?per_page=100&page=${p}`,{},token),g=l.find(g=>g.files?.[GIST_FILE]);
+    if(g)return g.id;if(l.length<100)return null;
+  }
+  return null;
+}
+const cfgSave=()=>{try{sync?localStorage.setItem(SYNC_KEY,JSON.stringify(sync)):localStorage.removeItem(SYNC_KEY)}catch(e){}};
+const nowHM=()=>new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+function syncStatus(txt,cls){
+  $('syncst').textContent=txt;$('syncst').className='note '+(cls||'');
+  $('syncnow').hidden=!sync;$('syncset').textContent=sync?'Настройки':'Настроить';
+}
+const syncErrText=e=>e.status===401?'GitHub не принял токен: проверьте его или создайте новый':
+  e.status===404?'Gist не найден: подключите синхронизацию заново':
+  e.name==='OperationError'?'Не удалось расшифровать: пароль шифрования не тот, что на другом устройстве':
+  'Нет связи с GitHub — изменения отправятся позже';
+function adopt(R){   // данные с другого устройства
+  if(!R?.coins)return;
+  S=R;S.custom=S.custom||[];S.prices=S.prices||{};S.sprices=S.sprices||{};
+  lastUserFp=null;render();lastPushed=JSON.stringify(S);
+}
+async function syncNow(){
+  if(!sync)return;
+  if(syncBusy){syncAgain=true;return}
+  syncBusy=true;syncStatus('Синхронизирую…');
+  try{
+    const key=await keyOf(sync.key),txt=await gistText(await gh('/gists/'+sync.gistId));
+    const R=txt?await unseal(key,txt):null;
+    if(R?.coins&&(R.editedAt||0)>(S.editedAt||0)){adopt(R);syncStatus('Получены изменения с другого устройства · '+nowHM(),'ok')}
+    else{
+      const cur=JSON.stringify(S);
+      if(cur!==lastPushed)await gh('/gists/'+sync.gistId,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:await seal(key,sync.salt,S)}}})});
+      lastPushed=cur;syncStatus('Синхронизировано '+nowHM(),'ok');
+    }
+    syncErr=false;
+  }catch(e){syncErr=true;syncStatus(syncErrText(e),'dn')}
+  finally{syncBusy=false;if(syncAgain){syncAgain=false;setTimeout(syncNow,500)}}
+}
+async function syncConnect(token,pass){
+  syncStatus('Подключаю…');
+  try{
+    const id=await findGist(token);
+    if(id){   // Gist уже есть — это второе устройство: забираем данные оттуда
+      const txt=await gistText(await gh('/gists/'+id,{},token)),p=JSON.parse(txt);
+      const key=await deriveKey(pass,ub64(p.salt)),R=await unseal(key,txt);
+      sync={token,gistId:id,salt:p.salt,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))};cfgSave();
+      try{localStorage.setItem(KEY+'-backup',JSON.stringify(S))}catch(e){}   // прежние данные устройства — на всякий случай
+      adopt(R);toast('Данные загружены из облака');
+    }else{    // первое устройство: создаём закрытый Gist со своими данными
+      const salt=crypto.getRandomValues(new Uint8Array(16)),sb=b64(salt),key=await deriveKey(pass,salt);
+      const g=await gh('/gists',{method:'POST',body:JSON.stringify({description:'Мои активы — зашифрованные данные (не удалять)',public:false,files:{[GIST_FILE]:{content:await seal(key,sb,S)}}})},token);
+      sync={token,gistId:g.id,salt:sb,key:b64(new Uint8Array(await crypto.subtle.exportKey('raw',key)))};cfgSave();
+      lastPushed=JSON.stringify(S);toast('Синхронизация включена');
+    }
+    syncErr=false;syncStatus('Синхронизировано '+nowHM(),'ok');
+  }catch(e){syncStatus(syncErrText(e),'dn');toast(syncErrText(e))}
+}
+function openSync(){
+  mode='sync';$('dlg').returnValue='';
+  $('form').innerHTML=`<h2>Синхронизация</h2>
+    <p class="note" style="margin:0">Данные шифруются на этом устройстве вашим паролем и хранятся в закрытом Gist на вашем GitHub. Без пароля их не прочитать ни GitHub, ни кому-то ещё.</p>
+    <ol><li><a href="${TOKEN_URL}" target="_blank" rel="noopener">Создайте токен GitHub</a>: отмечена только галочка <b>gist</b>, срок — какой удобно, внизу «Generate token». Скопируйте токен.</li>
+    <li>Вставьте его ниже и придумайте пароль шифрования (от 8 символов).</li>
+    <li>На втором устройстве — тот же токен (или новый) и <b>тот же пароль</b>.</li></ol>
+    ${sync?'<p class="note ok" style="margin:0">На этом устройстве синхронизация уже включена. Заполните поля, только если хотите подключиться заново.</p>':''}
+    <label>Токен GitHub<input id="stok" type="password" autocomplete="off" spellcheck="false" required></label>
+    <label>Пароль шифрования<input id="spass" type="password" autocomplete="new-password" minlength="8" required></label>
+    <p class="note" style="margin:0">Забудете пароль — данные из облака не расшифровать (на устройствах они останутся).</p>
+    <div class="tools"><button class="btn main" value="ok" style="flex:1">Подключить</button><button class="btn" value="cancel" formnovalidate>Отмена</button></div>
+    ${sync?'<div class="tools" style="margin-top:0"><button class="btn danger" value="off" formnovalidate>Отключить на этом устройстве</button></div>':''}`;
+  $('dlg').showModal();
+}
+$('syncset').onclick=openSync;
+$('syncnow').onclick=()=>syncNow();
+window.addEventListener('online',()=>{if(sync)syncNow()});
+setInterval(()=>{if(sync&&syncErr&&document.visibilityState==='visible')syncNow()},60000);
+syncStatus(sync?'Подключено, синхронизирую…':'Выключена. Включите, чтобы данные на компьютере и телефоне совпадали.');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Данные скопированы')}catch(e){$('imp').hidden=false;$('impText').value=JSON.stringify(S);$('impText').select();toast('Скопируйте текст из поля')}};
 $('showimp').onclick=()=>{$('imp').hidden=!$('imp').hidden};
 $('doimp').onclick=()=>{try{const d=JSON.parse($('impText').value);if(!d.coins)throw 0;const old=S;S=d;render();$('imp').hidden=true;toast('Данные загружены',()=>{S=old})}catch(e){toast('Не получилось прочитать данные')}};
@@ -623,7 +756,8 @@ pullLive();if(LIVE_OK)setInterval(pullLive,15*60*1000);
 // на сайте — работа без интернета (sw.js); локально не нужна
 if(LIVE_OK&&!LOCAL&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 // приложение на телефоне долго висит в фоне — при возврате обновляем цены
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&LIVE_OK)pullLive()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(LIVE_OK)pullLive();if(sync)syncNow()}});
+if(sync)syncNow();
 }
 </script>
 </body>
