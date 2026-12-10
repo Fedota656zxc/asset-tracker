@@ -306,9 +306,9 @@ const val={
 };
 const line={
   coins:c=>{const r=regOf(c.reg),p=priceOf(r);let d=`${c.qty} шт × ${fmt(p)} ₸ · ${esc(r?.metal||'')}`;if(c.buy){const m=p/c.buy;d+=`<br>куплено по ${fmt(c.buy)} ₸${c.date?' · '+new Date(c.date+'T00:00').toLocaleDateString('ru-RU'):''} · <b class="${m>=1?'up':'dn'}">×${m.toFixed(1).replace('.',',')}</b>`}return[label(r),d]},
-  deposits:d=>{const days=Math.max(0,(new Date(d.end+'T00:00')-new Date())/864e5);const inc=d.amount*d.rate/100*days/365;return[d.bank,`${d.rate}% до ${new Date(d.end+'T00:00').toLocaleDateString('ru-RU')} · доход ≈ ${fmt(inc)} ₸`]},
+  deposits:d=>{const days=Math.max(0,(new Date(d.end+'T00:00')-new Date())/864e5);const inc=d.amount*d.rate/100*days/365;return[d.bank,`${d.rate}% ${d.start?'с '+new Date(d.start+'T00:00').toLocaleDateString('ru-RU')+' ':''}до ${new Date(d.end+'T00:00').toLocaleDateString('ru-RU')} · доход ≈ ${fmt(inc)} ₸`]},
   accounts:a=>[a.bank,a.cur==='USD'?`${fmt(a.amount)} $`:'в тенге'],
-  stocks:s=>{const p=stPrice(s),c=curSign(stCur(s)),K=s.k&&KI[s.ticker];let d=`${fmtP(s.qty)} шт × ${fmtP(p)} ${c}${K?' · KASE':''}`;if(s.buy){const m=p/s.buy;d+=`<br>куплено по ${fmtP(s.buy)} ${c} · <b class="${m>=1?'up':'dn'}">${m>=1?'+':''}${((m-1)*100).toFixed(1).replace('.',',')}%</b>`}return[K?`${s.ticker} · ${K.n}${K.kind?' ('+K.kind+')':''}`:s.ticker,d]}
+  stocks:s=>{const p=stPrice(s),c=curSign(stCur(s)),K=s.k&&KI[s.ticker];let d=`${fmtP(s.qty)} шт × ${fmtP(p)} ${c}${K?' · KASE':''}`;if(s.buy){const m=p/s.buy;d+=`<br>куплено по ${fmtP(s.buy)} ${c}${s.date?' · '+new Date(s.date+'T00:00').toLocaleDateString('ru-RU'):''} · <b class="${m>=1?'up':'dn'}">${m>=1?'+':''}${((m-1)*100).toFixed(1).replace('.',',')}%</b>`}return[K?`${s.ticker} · ${K.n}${K.kind?' ('+K.kind+')':''}`:s.ticker,d]}
 };
 const sumKind=k=>S[k].reduce((a,x)=>a+val[k](x),0);
 
@@ -326,6 +326,41 @@ function recHist(total){
   if(h.length>3000)h.splice(1,1000,...h.slice(1,1001).filter((_,i)=>i%2));   // старые точки прореживаем
 }
 const atT=(pts,t)=>{let v=pts[0][1];for(const p of pts){if(p[0]>t)break;v=p[1]}return v};
+// ---------- восстановление прошлого по датам покупок ----------
+// Когда появился актив: дата покупки (монеты, акции) или открытия (депозит); иначе — день, когда его
+// добавили в приложение (зашит в id: uid() = буква + Date.now() в 36-ричной + 4 случайных знака).
+function sinceOf(x){
+  const d=x.date||x.start;
+  if(d){const t=Date.parse(d+'T12:00')/1000;if(t>0)return t}
+  const m=/^[a-z]([0-9a-z]{8})[0-9a-z]{4}$/.exec(x.id||'');
+  if(m){const t=parseInt(m[1],36)/1000;if(t>1.5e9&&t<Date.now()/1000)return t}
+  return null;
+}
+// Вклад актива в капитал в прошлом. Старых цен у нас нет, поэтому примерно: от цены покупки в день покупки
+// ровно до сегодняшней стоимости. Без цены покупки — сегодняшняя стоимость с первого дня.
+function histInsert(k,x,until){
+  const h=S.hist,nowT=Date.now()/1000,s=sinceOf(x);
+  if(!h?.length||s==null||s>nowT-864e2)return false;
+  const end=Math.min(until,nowT);if(s>=end)return false;
+  const cur=val[k](x),cost=x.buy?(k==='stocks'?toKzt(x.buy*x.qty,stCur(x)):x.buy*x.qty):cur;
+  const v=t=>cost+(cur-cost)*Math.min(1,Math.max(0,(t-s)/(nowT-s)));
+  const old=h.slice(),base=t=>t<old[0][0]?0:atT(old,t);
+  const n=Math.min(40,Math.ceil((end-s)/864e2)),grid=[];
+  for(let i=0;i<n;i++)grid.push(Math.round(s+(end-s)*i/n));     // промежуточные точки, чтобы рост был виден
+  const have=new Set(old.map(p=>p[0]));
+  const pts=old.concat(grid.filter(t=>!have.has(t)).map(t=>[t,base(t)])).sort((a,b)=>a[0]-b[0]);
+  for(const p of pts)if(p[0]>=s&&p[0]<until)p[1]=Math.round(p[1]+v(p[0]));
+  if(pts[0][1]!==0)pts.unshift([pts[0][0]-864e2,0]);              // до первой покупки — ноль
+  S.hist=pts;
+  return true;
+}
+// Один раз: дорисовать историю до начала записи по датам уже добавленных активов.
+function backfill(){
+  if(S.histBack||!S.hist?.length)return;
+  const T0=S.hist[0][0];
+  for(const K of KINDS)for(const x of S[K.k])histInsert(K.k,x,T0);
+  S.histBack=1;
+}
 const sgn=n=>n>=0?'+':'−';
 const dtLabel=(t,short)=>{const d=new Date(t*1000);return short?d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString('ru-RU',{day:'numeric',month:'short',year:d.getFullYear()===new Date().getFullYear()?undefined:'numeric'})};
 let CH=null;
@@ -384,7 +419,7 @@ function coinPnl(){
 }
 function render(){
   const sums=KINDS.map(K=>sumKind(K.k)),total=sums.reduce((a,b)=>a+b,0);
-  curTotal=total;recHist(total);drawChart();
+  curTotal=total;recHist(total);if(histOn)backfill();drawChart();
   const cnt=KINDS.reduce((a,K)=>a+S[K.k].length,0);
   $('subline').textContent=total?`${cnt} позиций · ≈ ${fmt(total/(+S.usd||1))} $`:'Добавьте первый актив кнопкой +';
   const b=S.coins.filter(c=>c.buy);
@@ -423,9 +458,9 @@ $('undo').onclick=()=>{if(undoData){undoData();render()}$('toast').style.display
 
 const F={
   coins:()=>`<h2>Добавить монету</h2><input id="q" placeholder="Поиск: меркурий, барс, 2025…" aria-label="Поиск монеты"><div class="pick" id="pick"></div><div class="two"><label>Количество<input id="qty" type="number" min="1" value="1" required></label><label>Цена покупки за шт, ₸<input id="buy" type="number" min="0" placeholder="необязательно"></label></div><div class="two"><label>Дата покупки<input id="bdate" type="date"></label><label>Текущая цена, ₸<input id="mkt" type="number" min="0" placeholder="с аукциона, если знаете"></label></div><div class="note" id="cost"></div>`,
-  deposits:()=>`<h2>Новый депозит</h2><label>Банк или название<input id="bank" required></label><div class="two"><label>Сумма, ₸<input id="amount" type="number" min="0" required></label><label>Ставка, %<input id="rate" type="number" min="0" step="0.1" required></label></div><label>Дата окончания<input id="end" type="date" required></label>`,
+  deposits:()=>`<h2>Новый депозит</h2><label>Банк или название<input id="bank" required></label><div class="two"><label>Сумма, ₸<input id="amount" type="number" min="0" required></label><label>Ставка, %<input id="rate" type="number" min="0" step="0.1" required></label></div><div class="two"><label>Дата открытия<input id="dstart" type="date"></label><label>Дата окончания<input id="end" type="date" required></label></div>`,
   accounts:()=>`<h2>Новый счёт</h2><label>Банк или название<input id="bank" required></label><div class="two"><label>Остаток<input id="amount" type="number" min="0" step="0.01" required></label><label>Валюта<select id="cur"><option value="KZT">₸ тенге</option><option value="USD">$ доллар</option></select></label></div>`,
-  stocks:()=>`<h2>Добавить акции</h2><input id="sq" placeholder="Поиск по KASE: KSPI, Казатомпром…" aria-label="Поиск акции"><div class="pick" id="spick"></div><div class="two"><label>Количество<input id="qty" type="number" min="0" step="any" value="1" required></label><label>Цена покупки за шт<input id="buy" type="number" min="0" step="any" placeholder="необязательно"></label></div><details class="info"><summary>Акции нет на KASE (Apple, Tesla…)</summary><div class="two" style="margin-top:8px"><label>Тикер<input id="ticker"></label><label>Цена за шт<input id="price" type="number" min="0" step="0.01"></label></div><label style="margin-top:8px">Валюта<select id="cur"><option value="USD">$ доллар</option><option value="KZT">₸ тенге</option></select></label></details><div class="note" id="scost"></div>`
+  stocks:()=>`<h2>Добавить акции</h2><input id="sq" placeholder="Поиск по KASE: KSPI, Казатомпром…" aria-label="Поиск акции"><div class="pick" id="spick"></div><div class="two"><label>Количество<input id="qty" type="number" min="0" step="any" value="1" required></label><label>Цена покупки за шт<input id="buy" type="number" min="0" step="any" placeholder="необязательно"></label></div><label>Дата покупки<input id="bdate" type="date"></label><details class="info"><summary>Акции нет на KASE (Apple, Tesla…)</summary><div class="two" style="margin-top:8px"><label>Тикер<input id="ticker"></label><label>Цена за шт<input id="price" type="number" min="0" step="0.01"></label></div><label style="margin-top:8px">Валюта<select id="cur"><option value="USD">$ доллар</option><option value="KZT">₸ тенге</option></select></label></details><div class="note" id="scost"></div>`
 };
 let mode,chosen;
 function open(k){
@@ -452,11 +487,13 @@ $('dlg').addEventListener('close',()=>{
   const g=id=>$(id)?.value;
   const add={
     coins:()=>{if(!chosen)return;if(g('mkt')!=='')S.prices[chosen]=Math.max(0,+g('mkt')||0);const c={id:uid('c'),reg:chosen,qty:+g('qty')||1};if(+g('buy')>0)c.buy=+g('buy');if(g('bdate'))c.date=g('bdate');S.coins.push(c)},
-    deposits:()=>S.deposits.push({id:uid('d'),bank:g('bank'),amount:+g('amount'),rate:+g('rate'),end:g('end')}),
+    deposits:()=>{const d={id:uid('d'),bank:g('bank'),amount:+g('amount'),rate:+g('rate'),end:g('end')};if(g('dstart'))d.start=g('dstart');S.deposits.push(d)},
     accounts:()=>S.accounts.push({id:uid('a'),bank:g('bank'),amount:+g('amount'),cur:g('cur')}),
-    stocks:()=>{const q=+g('qty')||1,b=+g('buy');let x;if(chosen&&KI[chosen])x={id:uid('s'),ticker:chosen,k:1,qty:q,price:KI[chosen].p||0,cur:KI[chosen].cur};else if(g('ticker').trim())x={id:uid('s'),ticker:g('ticker').trim(),qty:q,price:+g('price')||0,cur:g('cur')};else return;if(b>0)x.buy=b;S.stocks.push(x)}
+    stocks:()=>{const q=+g('qty')||1,b=+g('buy');let x;if(chosen&&KI[chosen])x={id:uid('s'),ticker:chosen,k:1,qty:q,price:KI[chosen].p||0,cur:KI[chosen].cur};else if(g('ticker').trim())x={id:uid('s'),ticker:g('ticker').trim(),qty:q,price:+g('price')||0,cur:g('cur')};else return;if(b>0)x.buy=b;if(g('bdate'))x.date=g('bdate');S.stocks.push(x)}
   };
-  add[mode]();render();
+  const n=S[mode].length;add[mode]();
+  if(S[mode].length>n)histInsert(mode,S[mode][S[mode].length-1],Infinity);   // куплено раньше — дорисовываем прошлое
+  render();
 });
 $('cards').addEventListener('click',e=>{
   const a=e.target.closest('[data-add]');if(a)return open(a.dataset.add);
