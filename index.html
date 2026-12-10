@@ -95,6 +95,12 @@ main{padding:24px 0 48px}
 .rows{list-style:none;margin:0;padding:0}
 .rows li{display:grid;grid-template-columns:minmax(0,1fr) auto 32px;gap:12px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
 .rows li:hover{background:var(--surf2)}
+.rows li[data-edit]{cursor:pointer}
+.rows li[data-edit]:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:-3px}
+.btn.danger{color:var(--dn)}
+.dlg .head{display:flex;align-items:center;gap:12px}
+.dlg .sum{font-size:14px;color:var(--mut)}
+.dlg .sum b{color:var(--ink)}
 .rows .t{font-weight:600}
 .rows .d{font-size:13px;color:var(--mut);line-height:1.45}
 .rows .v{text-align:right;white-space:nowrap;font-weight:700}
@@ -427,7 +433,7 @@ function render(){
   $('strip').innerHTML=KINDS.map((K,i)=>`<div title="${K.name}" style="width:${total?sums[i]/total*100:0}%;background:${K.color}"></div>`).join('');
   $('legend').innerHTML=KINDS.map((K,i)=>`<span><i style="background:${K.color}"></i>${K.name}<b>${total?Math.round(sums[i]/total*100):0}%</b></span>`).join('');
   $('cards').innerHTML=KINDS.map((K,i)=>`<section class="card acc"><header>${icon(K.k)}<h3>${K.name}</h3><span class="sum">${fmt(sums[i])} ₸</span><button class="add" data-add="${K.k}" aria-label="Добавить: ${K.name}">+</button></header>${K.k==='coins'?coinPnl():''}
-    <ul class="rows">${S[K.k].length?S[K.k].map(x=>{const[t,d]=line[K.k](x);const body=`<div><div class="t">${esc(t)}</div><div class="d">${d}</div></div>`;return`<li>${K.k==='coins'?`<div class="ci">${thumb(regOf(x.reg))}${body}</div>`:body}<div class="v">${fmt(val[K.k](x))} ₸</div><button class="x" data-del="${K.k}:${x.id}" aria-label="Удалить">✕</button></li>`}).join(''):'<li class="empty" style="display:block">Пока пусто. Нажмите +, чтобы добавить</li>'}</ul></section>`).join('');
+    <ul class="rows">${S[K.k].length?S[K.k].map(x=>{const[t,d]=line[K.k](x);const body=`<div><div class="t">${esc(t)}</div><div class="d">${d}</div></div>`;return`<li data-edit="${K.k}:${esc(x.id)}" role="button" tabindex="0" aria-label="Изменить: ${esc(t)}">${K.k==='coins'?`<div class="ci">${thumb(regOf(x.reg))}${body}</div>`:body}<div class="v">${fmt(val[K.k](x))} ₸</div><button class="x" data-del="${K.k}:${x.id}" aria-label="Удалить">✕</button></li>`}).join(''):'<li class="empty" style="display:block">Пока пусто. Нажмите +, чтобы добавить</li>'}</ul></section>`).join('');
   drawReg();
   $('usd').value=S.usd;$('gold').value=S.gold;$('silver').value=S.silver;
   $('metalsrc').textContent=`Золото: ${fmt(GOLD0)} ₸/г, Нацбанк РК на 08.12.2026. Серебро: около ${fmt(SILVER0)} ₸/г (≈ $45 за унцию по курсу Нацбанка 463,09 ₸ на 09.12.2026). Цены можно поменять.`;
@@ -464,7 +470,7 @@ const F={
 };
 let mode,chosen;
 function open(k){
-  mode=k;chosen=null;
+  mode=k;chosen=null;$('dlg').returnValue='';   // Esc закрывает без нового значения — сбрасываем старое
   $('form').innerHTML=F[k]()+`<div class="tools"><button class="btn main" value="ok" id="ok" style="flex:1">Добавить</button><button class="btn" value="cancel" formnovalidate>Отмена</button></div>`;
   if(k==='coins'){
     const draw=()=>{$('pick').innerHTML=find($('q').value,50).map(r=>`<button type="button" data-r="${esc(r.id)}" class="${r.id===chosen?'on':''}"><span class="ci">${thumb(r)}<span>${esc(label(r))} · ${esc(r.metal)}${r.ser?`<br><small class="note">${esc(r.ser)}</small>`:''}</span></span><b>${fmt(priceOf(r))} ₸</b></button>`).join('')||'<div class="note" style="padding:10px">Не нашлось. Добавьте монету в реестр ниже.</div>';cost()};
@@ -483,7 +489,11 @@ function open(k){
   $('dlg').showModal();
 }
 $('dlg').addEventListener('close',()=>{
-  if($('dlg').returnValue!=='ok')return;
+  const rv=$('dlg').returnValue;
+  if(mode==='edit'&&rv==='del'){const k=editK,i=S[k].findIndex(x=>x.id===editId);if(i<0)return;const x=S[k].splice(i,1)[0];render();toast('Удалено',()=>S[k].splice(i,0,x));return}
+  if(rv!=='ok')return;
+  if(mode==='edit')return applyEdit();
+  if(mode==='sell')return applySell();
   const g=id=>$(id)?.value;
   const add={
     coins:()=>{if(!chosen)return;if(g('mkt')!=='')S.prices[chosen]=Math.max(0,+g('mkt')||0);const c={id:uid('c'),reg:chosen,qty:+g('qty')||1};if(+g('buy')>0)c.buy=+g('buy');if(g('bdate'))c.date=g('bdate');S.coins.push(c)},
@@ -497,8 +507,84 @@ $('dlg').addEventListener('close',()=>{
 });
 $('cards').addEventListener('click',e=>{
   const a=e.target.closest('[data-add]');if(a)return open(a.dataset.add);
-  const d=e.target.closest('[data-del]');if(d){const[k,id]=d.dataset.del.split(':');const i=S[k].findIndex(x=>x.id===id);const x=S[k].splice(i,1)[0];render();toast('Удалено',()=>S[k].splice(i,0,x))}
+  const d=e.target.closest('[data-del]');if(d){const[k,id]=d.dataset.del.split(':');const i=S[k].findIndex(x=>x.id===id);const x=S[k].splice(i,1)[0];render();toast('Удалено',()=>S[k].splice(i,0,x));return}
+  const ed=e.target.closest('[data-edit]');if(ed){const[k,id]=ed.dataset.edit.split(':');openEdit(k,id)}
 });
+$('cards').addEventListener('keydown',e=>{
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-edit]')){e.preventDefault();const[k,id]=e.target.dataset.edit.split(':');openEdit(k,id)}
+});
+
+// ---------- изменить и продать ----------
+// Изменение — одна ступенька на графике сегодня; прошлую историю не трогает.
+let editK,editId;
+const dt=s=>s?esc(s):'';
+const nameOf=(k,x)=>esc(line[k](x)[0]);
+const unitKzt=(k,x)=>k==='coins'?priceOf(regOf(x.reg)):toKzt(stPrice(x),stCur(x));   // стоимость одной штуки сейчас, ₸
+const EF={
+  coins:x=>`<div class="two"><label>Количество, шт<input id="qty" type="number" min="0" step="1" value="${x.qty}" required></label><label>Цена покупки за шт, ₸<input id="buy" type="number" min="0" value="${x.buy??''}" placeholder="необязательно"></label></div><label>Дата покупки<input id="bdate" type="date" value="${dt(x.date)}"></label>`,
+  stocks:x=>`<div class="two"><label>Количество, шт<input id="qty" type="number" min="0" step="any" value="${x.qty}" required></label><label>Цена покупки за шт<input id="buy" type="number" min="0" step="any" value="${x.buy??''}" placeholder="необязательно"></label></div><label>Дата покупки<input id="bdate" type="date" value="${dt(x.date)}"></label>${x.k?'':`<div class="two"><label>Цена за шт сейчас<input id="price" type="number" min="0" step="0.01" value="${x.price}"></label><label>Валюта<select id="cur"><option value="USD"${x.cur==='USD'?' selected':''}>$ доллар</option><option value="KZT"${x.cur==='KZT'?' selected':''}>₸ тенге</option></select></label></div>`}`,
+  deposits:x=>`<label>Банк или название<input id="bank" value="${esc(x.bank)}" required></label><div class="two"><label>Сумма, ₸<input id="amount" type="number" min="0" value="${x.amount}" required></label><label>Ставка, %<input id="rate" type="number" min="0" step="0.1" value="${x.rate}" required></label></div><div class="two"><label>Дата открытия<input id="dstart" type="date" value="${dt(x.start)}"></label><label>Дата окончания<input id="end" type="date" value="${dt(x.end)}" required></label></div>`,
+  accounts:x=>`<label>Банк или название<input id="bank" value="${esc(x.bank)}" required></label><div class="two"><label>Остаток<input id="amount" type="number" min="0" step="0.01" value="${x.amount}" required></label><label>Валюта<select id="cur"><option value="KZT"${x.cur==='KZT'?' selected':''}>₸ тенге</option><option value="USD"${x.cur==='USD'?' selected':''}>$ доллар</option></select></label></div>`
+};
+function openEdit(k,id){
+  const x=S[k].find(x=>x.id===id);if(!x)return;
+  mode='edit';editK=k;editId=id;$('dlg').returnValue='';
+  const canSell=k==='coins'||k==='stocks';
+  $('form').innerHTML=`<div class="head">${k==='coins'?thumb(regOf(x.reg)):icon(k)}<h2>${nameOf(k,x)}</h2></div><div class="sum">Сейчас: <b>${fmt(val[k](x))} ₸</b></div>${EF[k](x)}
+    <div class="note">${k==='accounts'?'Остаток стал меньше или больше — впишите новый: на графике будет ступенька на разницу.':'Изменение будет видно на графике сегодня. Даты и цены покупки на прошлую историю не влияют.'}</div>
+    <div class="tools"><button class="btn main" value="ok" style="flex:1">Сохранить</button>${canSell?'<button class="btn" type="button" id="tosell">Продать</button>':''}<button class="btn" value="cancel" formnovalidate>Отмена</button></div>
+    <div class="tools" style="margin-top:0"><button class="btn danger" value="del" formnovalidate>Удалить</button></div>`;
+  if(canSell)$('tosell').onclick=()=>openSell(k,id);
+  if(!$('dlg').open)$('dlg').showModal();
+}
+function openSell(k,id){
+  const x=S[k].find(x=>x.id===id);if(!x)return;
+  mode='sell';editK=k;editId=id;$('dlg').returnValue='';
+  const u=unitKzt(k,x);
+  const accs=S.accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.bank)} (${a.cur==='USD'?'$':'₸'})</option>`).join('');
+  const kzt=S.accounts.find(a=>a.cur!=='USD');
+  $('form').innerHTML=`<div class="head">${k==='coins'?thumb(regOf(x.reg)):icon(k)}<h2>Продать: ${nameOf(k,x)}</h2></div><div class="sum">У вас ${fmtP(x.qty)} шт, сейчас ≈ ${fmt(u)} ₸ за штуку</div>
+    <div class="two"><label>Сколько продаёте, шт<input id="sqty" type="number" min="0" max="${x.qty}" step="${k==='coins'?1:'any'}" value="${x.qty}" required></label><label>Получили всего, ₸<input id="sgot" type="number" min="0" step="any" value="${Math.round(u*x.qty)}" required></label></div>
+    <label>Куда пришли деньги<select id="sacc">${accs}<option value="__new"${S.accounts.length?'':' selected'}>Новый счёт «Наличные»</option><option value="">Никуда — потратил</option></select></label>
+    <div class="note" id="sdiff"></div>
+    <div class="tools"><button class="btn main" value="ok" style="flex:1">Продать</button><button class="btn" type="button" id="back">Назад</button></div>`;
+  if(kzt)$('sacc').value=kzt.id;
+  let typed=false;
+  const diff=()=>{const q=Math.min(+$('sqty').value||0,x.qty);if(!typed)$('sgot').value=Math.round(u*q);const got=+$('sgot').value||0,d=got-u*q,to=$('sacc').value;
+    $('sdiff').innerHTML=to===''?`Деньги никуда не зачислены — капитал уменьшится на ${fmt(u*q)} ₸.`:`Стоимость проданного сейчас ${fmt(u*q)} ₸. ${Math.abs(d)<1?'Продали по текущей цене — график не изменится.':`${d>0?'Продали дороже: график вверх на':'Продали дешевле: график вниз на'} <b class="${d>0?'up':'dn'}">${fmt(Math.abs(d))} ₸</b>.`}`};
+  $('sqty').oninput=diff;$('sgot').oninput=()=>{typed=true;diff()};$('sacc').onchange=diff;diff();
+  $('back').onclick=()=>openEdit(k,id);
+  if(!$('dlg').open)$('dlg').showModal();
+}
+function applyEdit(){
+  const k=editK,x=S[k].find(x=>x.id===editId);if(!x)return;
+  const g=id=>$(id)?.value,num=(id,d)=>{const v=g(id);return v===''||v==null?d:Math.max(0,+v||0)};
+  const old=JSON.parse(JSON.stringify(S));
+  if(k==='coins'||k==='stocks'){
+    x.qty=num('qty',x.qty);
+    const b=num('buy',0);if(b>0)x.buy=b;else delete x.buy;
+    if(g('bdate'))x.date=g('bdate');else delete x.date;
+    if(k==='stocks'&&!x.k){x.price=num('price',x.price);x.cur=g('cur')||x.cur}
+    if(!(x.qty>0))S[k]=S[k].filter(y=>y!==x);
+  }else{
+    x.bank=g('bank')||x.bank;x.amount=num('amount',x.amount);
+    if(k==='deposits'){x.rate=num('rate',x.rate);x.end=g('end')||x.end;if(g('dstart'))x.start=g('dstart');else delete x.start}
+    else x.cur=g('cur')||x.cur;
+  }
+  render();toast('Сохранено',()=>{S=old});
+}
+function applySell(){
+  const k=editK,x=S[k].find(x=>x.id===editId);if(!x)return;
+  const q=Math.min(Math.max(0,+$('sqty').value||0),x.qty),got=Math.max(0,+$('sgot').value||0),to=$('sacc').value;
+  if(!(q>0))return;
+  const old=JSON.parse(JSON.stringify(S));
+  x.qty=+(x.qty-q).toFixed(6);
+  if(!(x.qty>0))S[k]=S[k].filter(y=>y!==x);
+  let where='';
+  if(to==='__new'){S.accounts.push({id:uid('a'),bank:'Наличные',amount:got,cur:'KZT'});where=' → «Наличные»'}
+  else if(to){const a=S.accounts.find(a=>a.id===to);if(a){a.amount=+(a.amount+(a.cur==='USD'?got/(+S.usd||1):got)).toFixed(2);where=` → «${a.bank}»`}}
+  render();toast(`Продано за ${fmt(got)} ₸${where}`,()=>{S=old});
+}
 $('regbody').addEventListener('change',e=>{const id=e.target.dataset.reg;if(!id)return;const v=e.target.value;if(v==='')delete S.prices[id];else S.prices[id]=Math.max(0,+v||0);render()});
 $('addreg').onclick=()=>{const n=$('newcoin').value.trim(),p=+$('newprice').value;if(!n||!(p>=0))return;S.custom.push({id:uid('r'),name:n,metal:'',price:p});$('newcoin').value='';$('newprice').value='';render()};
 $('usd').onchange=()=>{S.usd=Math.max(0,+$('usd').value||0);render()};
