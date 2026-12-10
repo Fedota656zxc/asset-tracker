@@ -382,12 +382,16 @@ $('showimp').onclick=()=>{$('imp').hidden=!$('imp').hidden};
 $('doimp').onclick=()=>{try{const d=JSON.parse($('impText').value);if(!d.coins)throw 0;const old=S;S=d;render();$('imp').hidden=true;toast('Данные загружены',()=>{S=old})}catch(e){toast('Не получилось прочитать данные')}};
 $('reset').onclick=()=>{const old=S;S=sample();render();toast('Пример восстановлен',()=>{S=old})};
 render();
-const LIVE_OK=/^https?:$/.test(location.protocol)&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const LIVE_OK=/^https?:$/.test(location.protocol);
+// локально — свой сервер (/api/prices), на сайте (GitHub Pages) — prices.json, который собирает GitHub Actions
+const LOCAL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
 async function pullLive(force){
   if(!LIVE_OK)return;
   $('live').textContent='Обновляю цены…';
   try{
-    const d=await (await fetch('/api/prices'+(force?'?force=1':''),{cache:'no-store'})).json();
+    const r=await fetch(LOCAL?'/api/prices'+(force?'?force=1':''):'prices.json',{cache:'no-store'});
+    if(!r.ok)throw r.status;
+    const d=await r.json();
     if(d.catalog?.data?.length){NB.length=0;NB.push(...d.catalog.data);NBI=Object.fromEntries(NB.map(r=>[r.id,r]));sortNB()}
     if(d.nbimg?.data)NBIMG=d.nbimg.data;
     if(d.kase?.data?.length){KS.length=0;KS.push(...d.kase.data);KI=Object.fromEntries(KS.map(r=>[r.t,r]))}

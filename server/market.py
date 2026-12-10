@@ -26,9 +26,16 @@ def _ssl_context():
                     _ctx = ssl.create_default_context(cafile=f)
     return _ctx
 
-def get(url, timeout=30):
+def get(url, timeout=30, tries=3):
+    """Страница как текст. Сайты иногда не отвечают — пробуем ещё раз с паузой."""
+    import time
     req = urllib.request.Request(url, headers=UA)
-    return urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()).read().decode('utf-8', 'replace')
+    for i in range(tries):
+        try:
+            return urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()).read().decode('utf-8', 'replace')
+        except Exception:
+            if i == tries - 1: raise
+            time.sleep(3 * (i + 1))
 
 def clean(s):
     return html.unescape(re.sub(r'<[^>]+>', ' ', s)).strip()
