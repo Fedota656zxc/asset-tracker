@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Мои активы</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -26,22 +26,35 @@
 :root{color-scheme:light dark;--bg:light-dark(#f2f4f7,#0c0f14);--surf:light-dark(#ffffff,#151a22);--surf2:light-dark(#f6f7f9,#1c222c);--ink:light-dark(#101828,#eef1f6);--mut:light-dark(#667085,#98a2b3);--line:light-dark(#e6e9ee,#262d39);--pri:light-dark(#1f5af6,#5b8cff);--gold:#d6a62a;--up:light-dark(#0f9d58,#3ccf8e);--dn:light-dark(#d92d20,#ff6b5f);--navy1:#0d1f3c;--navy2:#1b3b6f}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{height:100%;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Manrope,system-ui,sans-serif;font-feature-settings:"tnum";overflow-x:clip}
 h1,h2,h3{margin:0;letter-spacing:-.01em}
-.wrap{max-width:1120px;margin:0 auto;padding:0 max(16px,4vw)}
-.bar{position:sticky;top:0;z-index:4;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.wrap{max-width:1120px;margin:0 auto;padding-inline:max(16px,4vw,env(safe-area-inset-left)) max(16px,4vw,env(safe-area-inset-right))}
+.bar{position:sticky;top:0;z-index:4;padding-top:env(safe-area-inset-top);background:var(--bg);border-bottom:1px solid var(--line)}
 .bar .wrap{display:flex;align-items:center;gap:12px;height:60px}
+.brand{display:flex;align-items:center;gap:10px;flex:none;color:var(--ink);text-decoration:none}
 .logo{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--navy2),var(--navy1));display:grid;place-items:center;flex:none}
-.bar h1{font-size:18px;font-weight:800}
-.live{border:1px solid var(--line);background:var(--surf);color:var(--mut);font:600 13px Manrope,sans-serif;border-radius:99px;padding:6px 12px;min-height:34px;cursor:default;white-space:nowrap}
-.live.on{color:var(--up);cursor:pointer}.live.on::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--up);margin-right:6px}
-a.tag{text-decoration:none}.tag.mk{background:color-mix(in srgb,var(--up) 16%,transparent);color:var(--up)}
-.bar .date{margin-left:auto;color:var(--mut);font-size:14px;white-space:nowrap}
-main{padding:24px 0 48px}
+.brand h1{font-size:18px;font-weight:800;white-space:nowrap}
+.nav{display:flex;align-items:center;gap:4px;margin-left:12px}
+.nav a,.settings-link,.market-switch a{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--mut);font-size:14px;font-weight:700;border-radius:10px}
+.nav a{min-height:40px;padding:0 12px}
+.nav svg{display:none}
+.nav a[aria-current],.settings-link[aria-current],.market-switch a[aria-current]{background:color-mix(in srgb,var(--pri) 13%,var(--surf));color:var(--pri)}
+.nav a:hover,.settings-link:hover,.market-switch a:hover{background:var(--surf2)}
+.nav-icons{width:20px;height:20px;flex:none}
+.head-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.head-actions .btn{min-height:40px;padding:0 13px;white-space:nowrap}
+.settings-link{width:40px;height:40px;flex:none;border:1px solid var(--line);background:var(--surf)}
+.live{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--mut);font:600 13px Manrope,sans-serif;border-radius:10px;padding:0 8px;min-height:40px;cursor:pointer;white-space:nowrap}
+.live svg{width:17px;height:17px;flex:none}
+.live.on{color:var(--up)}
+main.wrap{padding-bottom:48px}
+.view{scroll-margin-top:calc(60px + env(safe-area-inset-top))}
+.view:not(#overview){padding-top:24px}
 .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;margin-bottom:20px}
 .card{background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:20px}
-.bal{background:radial-gradient(120% 140% at 100% 0%,#2d5ba8 0%,transparent 55%),linear-gradient(150deg,var(--navy2),var(--navy1));color:#fff;border:0;position:relative;overflow:hidden;min-height:230px;display:flex;flex-direction:column}
+.bal{background:radial-gradient(120% 140% at 100% 0%,#2d5ba8 0%,transparent 55%),linear-gradient(150deg,var(--navy2),var(--navy1));color:#fff;border:0;position:relative;overflow:hidden;min-height:230px;display:flex;flex-direction:column;align-self:start}
 .bal::after{content:"";position:absolute;right:-60px;bottom:-90px;width:260px;height:260px;border-radius:50%;border:38px solid rgba(255,255,255,.05)}
 .bal .lbl{font-size:14px;opacity:.75;font-weight:500}
 .total{font-size:clamp(34px,5.4vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;margin:6px 0 2px}
@@ -61,11 +74,10 @@ main{padding:24px 0 48px}
 .periods button{flex:1;border:0;background:none;color:rgba(255,255,255,.7);font:700 13px Manrope,sans-serif;padding:6px 0;border-radius:10px;cursor:pointer;min-height:36px}
 .periods button.on{background:rgba(255,255,255,.16);color:#fff}
 .periods button:hover{color:#fff}
-.side{display:grid;gap:20px;grid-template-rows:auto 1fr}
-.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:16px}
-.qa button{display:grid;justify-items:center;gap:8px;padding:8px 4px;border:0;background:none;color:var(--ink);font:600 13px Manrope,sans-serif;cursor:pointer;border-radius:14px}
-.qa button:hover{background:var(--surf2)}
-.qa .ic{width:48px;height:48px}
+.side{align-self:start;display:grid;gap:16px}
+.asset-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.asset-choices button{display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer;border-radius:12px}
+.asset-choices button:hover,.preview button:hover,.market-entry:hover{background:var(--surf2)}
 .ic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;flex:none}
 .ic svg{width:22px;height:22px}
 .k-coins{background:color-mix(in srgb,var(--gold) 18%,transparent);color:#a77a00}
@@ -74,16 +86,29 @@ main{padding:24px 0 48px}
 .k-stocks{background:color-mix(in srgb,#12b76a 15%,transparent);color:#079455}
 :root[data-theme=dark] .k-coins,:root[data-theme=dark] .k-deposits,:root[data-theme=dark] .k-stocks{filter:brightness(1.5)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .k-coins,:root:not([data-theme=light]) .k-deposits,:root:not([data-theme=light]) .k-stocks{filter:brightness(1.5)}}
-.alloc h3{font-size:15px;font-weight:700;margin-bottom:12px}
+.alloc h2{font-size:15px;font-weight:700;margin-bottom:12px}
 .strip{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--surf2);gap:2px}
 .strip div{height:100%;transition:width .4s}
-.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-top:14px;font-size:14px}
-.legend span{display:flex;align-items:center;gap:8px;color:var(--mut)}
+.legend{display:grid;gap:9px;margin-top:14px;font-size:14px}
+.legend div{display:grid;grid-template-columns:10px minmax(0,1fr) auto 3.2em;align-items:center;gap:8px;color:var(--mut)}
 .legend i{width:10px;height:10px;border-radius:3px;flex:none}
-.legend b{margin-left:auto;color:var(--ink);font-weight:700;white-space:nowrap}
+.legend b{color:var(--ink);font-weight:700;white-space:nowrap}
+.legend .share{text-align:right}
 .sec{display:flex;align-items:baseline;gap:12px;margin:28px 0 12px}
 .sec h2{font-size:20px;font-weight:800}
 .sec .note{margin-left:auto}
+.preview-title{margin:0 0 8px}
+.view-title{font-size:25px;font-weight:800;margin-bottom:16px}
+.section-link{margin-left:auto;text-decoration:none;color:var(--pri);font-size:14px;font-weight:700;white-space:nowrap}
+.preview{margin:0;padding:0;list-style:none}
+.preview li+li{border-top:1px solid var(--line)}
+.preview button{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;width:100%;padding:10px 16px;border:0;background:none;color:var(--ink);text-align:left;font:700 14px Manrope,sans-serif;cursor:pointer}
+.preview .value{white-space:nowrap}
+.preview .ic,.preview .cimg{width:34px;height:34px}
+.preview .kind{display:block;color:var(--mut);font-size:12px;font-weight:600}
+.preview .empty{border:0}
+.preview-card{padding:0;overflow:hidden}
+.chevron{width:16px;height:16px;color:var(--mut);flex:none}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .acc{padding:8px 0}
 .acc header{display:flex;align-items:center;gap:12px;padding:10px 20px 12px}
@@ -112,25 +137,73 @@ main{padding:24px 0 48px}
 .x{width:32px;height:32px;border:0;background:none;color:var(--mut);font-size:18px;cursor:pointer;border-radius:10px;opacity:.55}
 .rows li:hover .x,.x:focus-visible{opacity:1}.x:hover{color:var(--dn);background:var(--surf)}
 .ci{display:flex;align-items:center;gap:12px}
-.cimg{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:var(--surf2);box-shadow:0 0 0 1px var(--line)}
-.cimg.ph{display:grid;place-items:center;color:var(--gold)}.cimg.ph svg{width:22px;height:22px}
-.reg .cimg,.pick .cimg{width:40px;height:40px}
+.cimg{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none;overflow:hidden;color:var(--gold);background:var(--surf2);box-shadow:0 0 0 1px var(--line)}
+.cimg svg{width:22px;height:22px}
+.coin-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--surf2)}
+.market-entry .cimg,.pick .cimg{width:40px;height:40px}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .empty{color:var(--mut);padding:14px 20px;border-top:1px solid var(--line)}
 .search{position:relative;margin:4px 0 12px}
 .search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mut)}
 .search input{width:100%;padding-left:42px;border-radius:14px;background:var(--surf2);border-color:transparent}
-.reg{width:100%;border-collapse:collapse;font-size:14px}
-.reg th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:8px 8px;border-bottom:1px solid var(--line)}
-.reg td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
-.reg td:first-child{font-weight:600}
-.reg td.n{text-align:right;white-space:nowrap;font-weight:700}
-.reg input{width:8.5em;text-align:right;min-height:38px}
-.tag{display:inline-block;padding:2px 8px;border-radius:6px;background:var(--surf2);font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}
-.tag.nb{background:color-mix(in srgb,var(--gold) 20%,transparent);color:#8a6400}
+.market-switch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(100%,400px);gap:4px;padding:4px;background:var(--surf);border:1px solid var(--line);border-radius:14px;margin-bottom:12px}
+.market-switch a{min-height:38px;padding:0 5px}
+.us-meta{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;margin:4px 0}
+.us-meta .note{margin:0}
+.us-meta .btn{min-height:34px;padding:0 10px;font-size:12px}
+.market-more{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px}
+.market-more .note{margin:0}
+.market-list{margin:0;padding:0;list-style:none}
+.market-list li{border-bottom:1px solid var(--line)}
+.market-entry{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;width:100%;min-height:65px;padding:10px 8px;border:0;background:none;color:var(--ink);text-align:left;font:700 14px Manrope,sans-serif;cursor:pointer}
+.market-entry .title{overflow-wrap:anywhere}
+#us-market .market-entry .ic{background:var(--surf2);color:var(--pri);filter:none}
+.quote{display:grid;text-align:right;white-space:nowrap}
+.quote small{color:var(--mut);font-size:12px;font-weight:600}
+.quote .nb{color:light-dark(#8a6400,#e9bd50)}
+.quote .own{color:var(--pri)}
+.quote .up{color:var(--up)}
+.quote .dn{color:var(--dn)}
+.facts{display:grid;gap:6px;margin:0;font-size:14px}
+.facts div{display:grid;grid-template-columns:8em minmax(0,1fr);gap:8px}
+.facts dt{color:var(--mut)}
+.facts dd{margin:0;overflow-wrap:anywhere}
+.stock-overview,.stock-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.stock-head h2:focus{outline:none}
+.stock-close{margin-left:auto;min-width:40px;padding:0;flex:none;color:var(--mut)}
+.stock-overview div,.stock-range div{border-radius:12px;background:var(--surf2);padding:9px 11px}
+.stock-overview dt,.stock-range dt{font-size:12px;color:var(--mut);font-weight:600}
+.stock-overview dd,.stock-range dd{margin:2px 0 0;font-weight:800;line-height:1.35}
+.stock-overview dd{font-size:clamp(16px,4.5vw,23px)}
+.stock-overview .delta{display:block;color:var(--mut);font-size:12px;font-weight:600;min-height:18px}
+.stock-periods{display:flex;gap:4px;padding:4px;background:var(--surf2);border-radius:12px;margin:12px 0}
+.stock-periods button{flex:1;min-height:34px;border:0;border-radius:8px;background:none;color:var(--mut);font:700 13px Manrope,sans-serif;cursor:pointer}
+.stock-periods button[aria-pressed=true]{background:var(--surf);color:var(--pri);box-shadow:0 1px 3px #0001}
+.stock-chartframe{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px}
+.stock-plot{position:relative;height:146px;touch-action:pan-y;cursor:crosshair;color:var(--pri)}
+.stock-plot:focus-visible{outline:2px solid var(--pri);border-radius:6px}
+.stock-plot svg{display:block;width:100%;height:100%;overflow:visible}
+.stock-plot .stock-guide{position:absolute;top:0;bottom:0;border-left:1px dashed var(--mut);pointer-events:none}
+.stock-plot .stock-dot{position:absolute;width:9px;height:9px;transform:translate(-50%,-50%);border:2px solid var(--surf);border-radius:50%;background:currentColor;box-shadow:0 0 0 1px currentColor;pointer-events:none}
+.stock-levels,.stock-axis{display:flex;justify-content:space-between;color:var(--mut);font-size:11px}
+.stock-levels{flex-direction:column;text-align:right}
+.stock-axis{margin-top:5px}
+.stock-sample{min-height:20px;margin:5px 0 10px;color:var(--mut);font-size:12px}
+.stock-status{margin:8px 0 0}
+.stock-source{margin:8px 0 0;font-size:12px;color:var(--mut)}
+.stock-source a{white-space:nowrap}
+.stock-actions{margin-top:0}
+.market-button{display:inline-flex;align-items:center;text-decoration:none}
+.investment-result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.investment-result div{padding:10px;border-radius:12px;background:var(--surf2)}
+.investment-result dt{font-size:12px;color:var(--mut);font-weight:600}
+.investment-result dd{margin:3px 0 0;font-weight:800;overflow-wrap:anywhere}
+.investment-sub{margin:0}
+.settings-group+.settings-group{margin-top:16px}
+.settings-group h3{font-size:16px;margin-bottom:12px}
 input,select,textarea{font:500 16px Manrope,sans-serif;color:var(--ink);background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:9px 12px;min-height:44px}
 input:focus,select:focus,textarea:focus{border-color:var(--pri);outline:3px solid color-mix(in srgb,var(--pri) 20%,transparent)}
-button:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:2px}
+button:focus-visible,a:focus-visible{outline:3px solid color-mix(in srgb,var(--pri) 45%,transparent);outline-offset:2px}
 .btn{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font:700 14px Manrope,sans-serif;cursor:pointer}
 .btn:hover{background:var(--surf2)}
 .btn.main{background:var(--pri);border-color:var(--pri);color:#fff}
@@ -158,10 +231,40 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#101828;color:#fff;padding:12px 16px;border-radius:14px;display:none;gap:14px;align-items:center;z-index:9;box-shadow:0 12px 30px rgba(0,0,0,.25);font-weight:600}
 .toast button{background:none;border:0;color:#8fb2ff;font:700 14px Manrope,sans-serif;cursor:pointer;min-height:36px}
 @media(prefers-reduced-motion:reduce){.strip div{transition:none}}
-@media(max-width:860px){.hero,.grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.rates{grid-template-columns:minmax(0,1fr)}.reg thead{display:none}.reg tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line)}.reg td{border:0;padding:0}.reg td:nth-child(1){grid-area:1/1}.reg td:nth-child(2){grid-area:2/1;font-size:13px;color:var(--mut);font-weight:500}.reg td:nth-child(3){grid-area:3/1;font-size:13px;color:var(--mut);font-weight:500}.reg td:nth-child(4){grid-area:1/2/4/3;text-align:right}.reg td:nth-child(5){grid-area:4/1/5/3;margin-top:8px}.reg td:nth-child(5) input{width:100%;text-align:left}.reg td[colspan]{grid-area:auto}.pick button{padding-right:18px;font-size:13px}.dlg{padding:20px}dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:24px 24px 0 0}}
-.live .ls{display:none}.bar h1{white-space:nowrap}
-@media(max-width:420px){.live .lw{display:none}.live .ls{display:inline}.legend,.two{grid-template-columns:minmax(0,1fr)}.qa .ic{width:44px;height:44px}.bar .date{display:none}}
+@media(max-width:860px){
+  .hero,.grid{grid-template-columns:minmax(0,1fr)}
+  .alloc{padding:14px 16px}
+  .alloc h2{margin-bottom:8px}
+  .legend{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px;margin-top:8px;font-size:13px}
+  .legend div{grid-template-columns:8px minmax(0,1fr) auto;gap:6px}
+  .legend i{width:8px;height:8px}
+  .legend .allocation-value{display:none}
+  .preview button{padding:9px 12px}
+  .nav{position:fixed;inset:auto 0 0;z-index:4;justify-content:center;gap:4px;margin:0;padding:5px 12px calc(5px + env(safe-area-inset-bottom));background:var(--surf);border-top:1px solid var(--line)}
+  .nav a{flex:1;max-width:160px;min-height:48px;display:grid;justify-items:center;gap:2px;padding:4px 8px;font-size:12px;line-height:1.2}
+  .nav svg{display:block}
+  main.wrap{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(75px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){
+  .bar .wrap{gap:6px}
+  .head-actions{gap:5px}
+  .live{justify-content:center;min-width:40px;min-height:44px;padding:0}
+  .live span{display:none}
+  .head-actions .btn{min-height:44px;padding:0 9px}
+  .settings-link{width:40px;height:44px}
+  .rates{grid-template-columns:minmax(0,1fr)}
+  .market-card{padding:12px}
+  .market-entry{gap:8px;padding:9px 2px}
+  .market-entry .ci{gap:8px}
+  .market-entry .title{font-size:13px}
+  .market-entry .cimg{width:34px;height:34px}
+  .pick button{padding-right:18px;font-size:13px}
+  .dlg{padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+  dialog{width:100vw;max-width:100vw;margin:auto 0 0;border-radius:24px 24px 0 0}
+}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:360px){.brand{gap:5px}.brand h1{font-size:15px}.logo{width:27px;height:27px}}
 </style>
 </head>
 <body>
@@ -171,13 +274,31 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
   <symbol id="i-accounts" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></symbol>
   <symbol id="i-stocks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+  <symbol id="i-overview" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m6.5 15 3.5-4 3 2 4.5-5"/></symbol>
+  <symbol id="i-portfolio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18m-11 0v2h4v-2"/></symbol>
+  <symbol id="i-market" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 21h18M6 17v-6m6 6V7m6 10V3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h8m4 0h4M4 12h3m4 0h9M4 18h10m4 0h2"/><circle cx="14" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="18" r="2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8a8 8 0 0 0-14-2L3 9m0-5v5h5m-4 7a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></symbol>
 </svg>
-<div class="bar"><div class="wrap">
-  <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M4 18l5-6 4 3 7-9"/></svg></div>
-  <h1>Мои активы</h1>
-  <span class="date" id="today"></span><button class="live" id="live" type="button" title="Обновить цены">Цены на 09.12.2026</button>
-</div></div>
-<main class="wrap">
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#overview">
+    <span class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 18l5-6 4 3 7-9"/></svg></span>
+    <h1>Мои активы</h1>
+  </a>
+  <nav class="nav" aria-label="Основное меню">
+    <a href="#overview" data-nav="overview" aria-current="page"><svg class="nav-icons" aria-hidden="true"><use href="#i-overview"/></svg>Обзор</a>
+    <a href="#portfolio" data-nav="portfolio"><svg class="nav-icons" aria-hidden="true"><use href="#i-portfolio"/></svg>Портфель</a>
+    <a href="#market-kase" data-nav="market"><svg class="nav-icons" aria-hidden="true"><use href="#i-market"/></svg>Рынок</a>
+  </nav>
+  <div class="head-actions">
+    <button class="live" id="live" type="button" title="Обновить цены" aria-label="Обновить цены"><svg aria-hidden="true"><use href="#i-refresh"/></svg><span id="liveText">Котировки</span></button>
+    <button class="btn main" id="addasset" type="button">+ Актив</button>
+    <a class="settings-link" href="#settings" data-nav="settings" title="Настройки" aria-label="Настройки"><svg class="nav-icons" aria-hidden="true"><use href="#i-settings"/></svg></a>
+  </div>
+</div></header>
+<main class="wrap" id="main">
+ <section id="overview" class="view" aria-label="Обзор">
   <div class="hero">
     <section class="card bal" aria-label="Общий капитал">
       <div class="lbl">Общий капитал</div>
@@ -190,50 +311,76 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
       <div class="pnlhero" id="pnlhero"></div>
     </section>
     <div class="side">
-      <section class="card qa" aria-label="Добавить актив" id="qa"></section>
-      <section class="card alloc">
-        <h3>Структура портфеля</h3>
-        <div class="strip" id="strip" aria-label="Распределение капитала"></div>
+      <section class="card alloc" aria-labelledby="allocation-title">
+        <h2 id="allocation-title">Структура портфеля</h2>
+        <div class="strip" id="strip" aria-hidden="true"></div>
         <div class="legend" id="legend"></div>
       </section>
+      <div>
+        <div class="sec preview-title"><h2>Позиции</h2><a class="section-link" href="#portfolio">Весь портфель <span aria-hidden="true">→</span></a></div>
+        <div class="card preview-card"><ul id="preview" class="preview"></ul></div>
+      </div>
     </div>
   </div>
-
-  <div class="sec"><h2>Портфель</h2></div>
+ </section>
+ <section id="portfolio" class="view" aria-labelledby="portfolio-title" hidden>
+  <h2 class="view-title" id="portfolio-title">Портфель</h2>
   <div class="grid" id="cards"></div>
-
-  <div class="sec"><h2>Каталог монет РК</h2><span class="note" id="regcount"></span></div>
-  <section class="card">
-    <div class="search"><svg><use href="#i-search"/></svg><input id="rq" placeholder="Поиск: меркурий, планеты, 2025, Au" aria-label="Поиск по каталогу"></div>
-    <div class="scroll"><table class="reg"><thead><tr><th>Монета</th><th>Год</th><th>Металл</th><th style="text-align:right">Цена, ₸</th><th style="text-align:right">Своя цена, ₸</th></tr></thead><tbody id="regbody"></tbody></table></div>
+ </section>
+ <section id="market" class="view" aria-labelledby="market-title" hidden>
+  <h2 class="view-title" id="market-title">Рынок</h2>
+  <nav class="market-switch" aria-label="Каталоги рынка">
+    <a href="#market-kase" id="kase-tab" data-market="kase">KASE</a>
+    <a href="#market-nasdaq" id="nasdaq-tab" data-market="nasdaq">NASDAQ</a>
+    <a href="#market-nyse" id="nyse-tab" data-market="nyse">NYSE</a>
+    <a href="#market" id="coin-tab" data-market="coins" aria-current="page">Монеты</a>
+  </nav>
+  <section class="card market-card" id="coin-market" aria-labelledby="coin-tab">
+    <div class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="rq" type="search" placeholder="Название, серия или год" aria-label="Поиск по каталогу монет"></div>
+    <p class="note" id="regcount"></p>
+    <ul class="market-list" id="regbody"></ul>
     <p class="note" id="regmore"></p>
-    <div class="tools">
-      <input id="newcoin" placeholder="Нет в каталоге? Название монеты" aria-label="Название новой монеты" style="flex:1 1 220px">
-      <input id="newprice" type="number" min="0" placeholder="Цена, ₸" aria-label="Цена новой монеты" style="width:9em">
-      <button class="btn" id="addreg">Добавить в каталог</button>
-    </div>
+    <details class="info"><summary>Добавить свою монету</summary>
+      <div class="tools">
+        <input id="newcoin" placeholder="Название монеты" aria-label="Название новой монеты" style="flex:1 1 220px">
+        <input id="newprice" type="number" min="0" placeholder="Цена, ₸" aria-label="Цена новой монеты" style="width:9em">
+        <button class="btn" id="addreg">Добавить в каталог</button>
+      </div>
+    </details>
     <details class="info"><summary>Откуда цены</summary>
-      <p>Каталог монет РК — из каталога AgAuTa (classy-dango-d9c21e.netlify.app): названия, серии, металл, вес, тираж и цена реализации Нацбанка (метка «цена НБ»). Фото монет — с сайта nationalbank.kz. Если у монеты нет цены в каталоге, цена считается по содержанию металла (метка «по металлу»). Свою цену, например по аукционам и продажам, вписывайте в поле «Своя цена» или при добавлении монеты — она важнее цены из каталога.</p>
+      <p>Каталог монет и цены реализации Нацбанка взяты из AgAuTa, фотографии — с сайта nationalbank.kz. Если цены в каталоге нет, приложение оценивает монету по содержанию металла. Откройте монету, чтобы посмотреть характеристики или задать свою цену.</p>
       <p>Если запустить приложение на компьютере через start.bat, каталог и цены монет, фото, акции KASE, золото и курс доллара обновляются сами.</p>
       <p id="metalsrc"></p>
     </details>
   </section>
 
-  <div class="sec"><h2>Фондовый рынок РК</h2><span class="note" id="kcount"></span></div>
-  <section class="card">
-    <div class="search"><svg><use href="#i-search"/></svg><input id="kq" placeholder="Поиск: KSPI, Казатомпром, банк" aria-label="Поиск по акциям KASE"></div>
-    <div class="scroll"><table class="reg kase"><thead><tr><th>Акция</th><th>Сделка</th><th></th><th style="text-align:right">Цена KASE</th><th style="text-align:right">Своя цена</th></tr></thead><tbody id="kbody"></tbody></table></div>
+  <section class="card market-card" id="stock-market" aria-labelledby="kase-tab" hidden>
+    <div class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="kq" type="search" placeholder="Тикер или название компании" aria-label="Поиск по акциям KASE"></div>
+    <p class="note" id="kcount"></p>
+    <ul class="market-list" id="kbody"></ul>
     <p class="note" id="kmore"></p>
-    <p class="note">Все акции и депозитарные расписки, которые торгуются на Казахстанской фондовой бирже (kase.kz), с ценой последней сделки на 09.12.2026. Акции из этого списка добавляются в портфель кнопкой + и сразу считаются по этой цене. Если цена устарела, впишите свою.</p>
   </section>
-
-  <div class="sec"><h2>Котировки и данные</h2></div>
-  <section class="card">
+  <section class="card market-card" id="us-market" aria-label="Акции США" hidden>
+    <div class="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="usq" type="search" placeholder="Тикер или название компании" aria-label="Поиск по акциям США"></div>
+    <div class="us-meta"><p class="note" id="usstatus" role="status"></p><button class="btn" type="button" id="usreload">Обновить</button></div>
+    <ul class="market-list" id="usbody"></ul>
+    <div class="market-more"><p class="note" id="uscount"></p><button class="btn" type="button" id="usmore" hidden>Показать ещё</button></div>
+    <p class="note"><a href="https://www.nasdaq.com/market-activity/stocks/screener" target="_blank" rel="noopener">Скринер Nasdaq ↗</a> · Цена и изменение за торговый день</p>
+  </section>
+ </section>
+ <section id="settings" class="view" aria-labelledby="settings-title" hidden>
+  <h2 class="view-title" id="settings-title">Настройки</h2>
+  <section class="card settings-group">
+    <h3>Котировки</h3>
     <div class="rates">
       <label for="usd">Курс доллара, ₸<input id="usd" type="number" min="1" step="0.01"></label>
       <label for="gold">Золото, ₸ за грамм<input id="gold" type="number" min="0" step="0.01"></label>
       <label for="silver">Серебро, ₸ за грамм<input id="silver" type="number" min="0" step="0.01"></label>
     </div>
+    <p class="note" id="quote-status" aria-live="polite"></p>
+  </section>
+  <section class="card settings-group">
+    <h3>Данные портфеля</h3>
     <p class="note">Данные хранятся в этом браузере. Чтобы они сами совпадали на компьютере и телефоне, включите синхронизацию ниже. Или перенесите вручную: скопируйте и вставьте на другом устройстве.</p>
     <div class="tools">
       <button class="btn" id="copy">Скопировать данные</button>
@@ -250,6 +397,7 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
       <div class="tools"><button class="btn" id="syncset">Настроить</button><button class="btn" id="syncnow" hidden>Синхронизировать сейчас</button></div>
     </div>
   </section>
+ </section>
 </main>
 
 <dialog id="dlg"><form class="dlg" id="form" method="dialog"></form></dialog>
@@ -262,7 +410,8 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
 {
 const KEY='assets-v1';
 const NB=(()=>{try{return JSON.parse(document.getElementById('nbrk').textContent)}catch(e){return[]}})();
-const GOLD0=55612.93,SILVER0=670;
+const USD0=463.09,GOLD0=55612.93,SILVER0=670;
+const IDMAP=(()=>{try{return new Map(Object.entries(JSON.parse(document.getElementById('idmap').textContent)))}catch(e){return new Map()}})();
 const KINDS=[
   {k:'coins',name:'Монеты РК',one:'Монета',color:'#d6a62a'},
   {k:'deposits',name:'Депозиты',one:'Депозит',color:'#7a5af8'},
@@ -273,33 +422,100 @@ const icon=k=>`<span class="ic k-${k}"><svg><use href="#i-${k}"/></svg></span>`;
 const sample=()=>{
   const ag=NB.find(r=>/^Ag 925/.test(r.metal)&&r.w>20)||NB[0];
   return{
-  usd:463.09,gold:GOLD0,silver:SILVER0,prices:{},custom:[],
+  usd:USD0,gold:GOLD0,silver:SILVER0,prices:{},custom:[],
   coins:[{id:'c1',reg:NB.find(r=>r.au>0&&r.sell&&r.img)?.id,qty:1,buy:180000,date:'2018-03-15'},{id:'c2',reg:ag?.id,qty:3}].filter(c=>c.reg),
   deposits:[{id:'d1',bank:'Сберегательный',amount:1500000,rate:15.5,end:'2027-06-01'}],
   accounts:[{id:'a1',bank:'Карта',amount:240000,cur:'KZT'},{id:'a2',bank:'Долларовый счёт',amount:800,cur:'USD'}],
   stocks:[{id:'s1',ticker:'KCEL',k:1,qty:40,price:3100,cur:'KZT',buy:2600},{id:'s3',ticker:'KSPI',k:1,qty:2,price:41182,cur:'KZT'},{id:'s2',ticker:'AAPL',qty:3,price:230,cur:'USD'}],sprices:{}
 }};
+function migratePortfolio(data){
+  if(data.registry){
+    data.custom=data.registry.map(r=>({id:r.id,name:r.name,metal:r.metal||'',price:+r.price||0}));
+    delete data.registry;
+    delete data.regUpdated;
+  }
+  data.custom=data.custom||[];
+  data.prices=data.prices||{};
+  data.sprices=data.sprices||{};
+  data.usQuotes=data.usQuotes||{};
+  data.usd??=USD0;
+  data.gold??=GOLD0;
+  data.silver??=SILVER0;
+  for(const coin of data.coins)coin.reg=IDMAP.get(coin.reg)??coin.reg;
+  for(const id of Object.keys(data.prices)){
+    const newId=IDMAP.get(id);
+    if(!newId||newId===id)continue;
+    data.prices[newId]??=data.prices[id];
+    delete data.prices[id];
+  }
+  return data;
+}
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-if(!S||!S.coins)S=sample();
-if(S.registry){S.custom=S.registry.map(r=>({id:r.id,name:r.name,metal:r.metal||'',price:+r.price||0}));delete S.registry;delete S.regUpdated}
-S.custom=S.custom||[];S.prices=S.prices||{};
-{const M=(()=>{try{return JSON.parse(document.getElementById('idmap').textContent)}catch(e){return{}}})();  // старый каталог -> новый
- S.coins.forEach(c=>{if(M[c.reg])c.reg=M[c.reg]});for(const k of Object.keys(S.prices))if(M[k]){S.prices[M[k]]??=S.prices[k];delete S.prices[k]}}if(S.gold==null)S.gold=GOLD0;if(S.silver==null)S.silver=SILVER0;
+S=migratePortfolio(S?.coins?S:sample());
 const save=()=>{onSave();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
+const MARKET_TABS={'#market':'coins','#market-kase':'kase','#market-nasdaq':'nasdaq','#market-nyse':'nyse'};
+const US_MARKETS={nasdaq:'NASDAQ',nyse:'NYSE'};
+const usMarkets=new Map();
+let activeUs='',usLimit=30;
+function showView(){
+  const {hash}=location;
+  const tab=MARKET_TABS[hash];
+  const section=tab?'market':['#portfolio','#settings'].includes(hash)?hash.slice(1):'overview';
+  document.querySelectorAll('.view').forEach(view=>{view.hidden=view.id!==section});
+  document.querySelectorAll('[data-nav]').forEach(link=>{
+    if(link.dataset.nav===section)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  $('coin-market').hidden=tab!=='coins';
+  $('stock-market').hidden=tab!=='kase';
+  $('us-market').hidden=!US_MARKETS[tab];
+  document.querySelectorAll('[data-market]').forEach(link=>{
+    if(link.dataset.market===tab)link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  });
+  if(US_MARKETS[tab]){
+    if(activeUs!==tab){activeUs=tab;usLimit=30;$('usq').value=''}
+    $('us-market').setAttribute('aria-label','Акции '+US_MARKETS[tab]);
+    $('usq').setAttribute('aria-label','Поиск по акциям '+US_MARKETS[tab]);
+    drawUsMarket();
+    loadUsMarket(tab);
+  }
+}
+window.addEventListener('hashchange',()=>{showView();window.scrollTo(0,0)});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('ru-RU');
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const toKzt=(v,cur)=>cur==='USD'?v*(+S.usd||0):v;
 const KS=(()=>{try{return JSON.parse(document.getElementById('kase').textContent)}catch(e){return[]}})();
 let KI=Object.fromEntries(KS.map(r=>[r.t,r]));
-S.sprices=S.sprices||{};S.stocks.forEach(x=>{if(!x.k&&KI[x.ticker]&&KI[x.ticker].p!=null&&KI[x.ticker].cur===x.cur)x.k=1});
+const isUsStock=x=>x.exchange==='nasdaq'||x.exchange==='nyse';
+const usQuoteKey=x=>x.exchange+':'+x.ticker;
+S.stocks.forEach(x=>{if(!x.k&&!isUsStock(x)&&KI[x.ticker]&&KI[x.ticker].p!=null&&KI[x.ticker].cur===x.cur)x.k=1});
 const fmtP=n=>(+n||0).toLocaleString('ru-RU',{maximumFractionDigits:2});
+const stockQty=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:8});
+const usdStockPrice=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:4});
 const kPrice=t=>S.sprices[t]!=null&&S.sprices[t]!==''?+S.sprices[t]:KI[t]?.p;
-const stPrice=x=>x.k&&kPrice(x.ticker)!=null?kPrice(x.ticker):+x.price||0;
-const stCur=x=>x.k&&KI[x.ticker]?KI[x.ticker].cur:x.cur;
+const stPrice=x=>(isUsStock(x)?S.usQuotes?.[usQuoteKey(x)]?.p:x.k?kPrice(x.ticker):null)??(+x.price||0);
+const stCur=x=>isUsStock(x)?'USD':x.k&&KI[x.ticker]?KI[x.ticker].cur:x.cur;
 const curSign=c=>c==='USD'?'$':'₸';
+const money=(value,cur)=>fmtP(value)+' '+curSign(cur);
+const positive=value=>Number.isFinite(value)&&value>0;
+const localDate=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const shiftFromToday=years=>{const d=new Date();d.setFullYear(d.getFullYear()+years);return localDate(d)};
+const inKztAtPurchase=(value,x)=>stCur(x)==='USD'&&positive(x.buyFx)?value*x.buyFx:toKzt(value,stCur(x));
+function stockReturn(x){
+  if(!positive(x.buy)||!positive(x.qty)||!positive(stPrice(x)))return null;
+  const usd=stCur(x)==='USD',inKzt=!usd||(positive(x.buyFx)&&positive(+S.usd));
+  const cost=x.buy*x.qty*(usd&&inKzt?x.buyFx:1);
+  const value=stPrice(x)*x.qty*(usd&&inKzt?+S.usd:1);
+  return {cost,value,cur:inKzt?'KZT':'USD'};
+}
+function returnMarkup(cost,value,cur){
+  const change=value-cost,style=change>0?'up':change<0?'dn':'';
+  return `<b class="${style}">${signedStock.format(change)} ${curSign(cur)} (${signedStock.format(100*change/cost)}%)</b>`;
+}
 const findK=(q,n)=>{q=q.trim().toLowerCase();return KS.filter(r=>!q||(r.t+' '+r.n).toLowerCase().includes(q)).slice(0,n)};
 let NBI=Object.fromEntries(NB.map(r=>[r.id,r]));
 const regOf=id=>NBI[id]||S.custom.find(r=>r.id===id);
@@ -310,7 +526,13 @@ const priceOf=r=>!r?0:S.prices[r.id]!=null&&S.prices[r.id]!==''?+S.prices[r.id]:
 const label=r=>r?`${r.name}${r.nom?' · '+r.nom+' ₸':''}${r.year?' · '+r.year:''}`:'Нет в реестре';
 const okImg=u=>typeof u==='string'&&u.startsWith('https://nationalbank.kz/')?u:'';
 const nbImg=r=>r?okImg(NBIMG[r.id]?.[0])||okImg(r.img):'';
-const thumb=r=>r&&typeof r.img==='string'&&r.img.startsWith('data:image/jpeg;base64,')?`<img class="cimg" src="${r.img}" alt="" loading="lazy">`:nbImg(r)?`<img class="cimg" src="${esc(nbImg(r))}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span class="cimg ph"><svg><use href="#i-coins"/></svg></span>`;
+function thumb(r){
+  const img=r&&typeof r.img==='string'&&r.img.startsWith('data:image/jpeg;base64,')?r.img:nbImg(r);
+  return `<span class="cimg" aria-hidden="true"><svg><use href="#i-coins"/></svg>${img?`<img class="coin-photo" src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:''}</span>`;
+}
+document.addEventListener('error',e=>{
+  if(e.target instanceof HTMLImageElement&&e.target.classList.contains('coin-photo'))e.target.hidden=true;
+},true);
 let NBS;const sortNB=()=>{NBS=NB.filter(r=>r.sell).concat(NB.filter(r=>!r.sell))};sortNB();
 const allReg=()=>NBS.concat(S.custom);
 const find=(q,n)=>{q=q.trim().toLowerCase();const out=[];for(const r of allReg()){if(!q||(r.name+' '+r.year+' '+r.metal+' '+r.nom+' '+(r.ser||'')).toLowerCase().includes(q)){out.push(r);if(out.length>=n)break}}return out};
@@ -324,7 +546,17 @@ const line={
   coins:c=>{const r=regOf(c.reg),p=priceOf(r);let d=`${c.qty} шт × ${fmt(p)} ₸ · ${esc(r?.metal||'')}`;if(c.buy){const m=p/c.buy;d+=`<br>куплено по ${fmt(c.buy)} ₸${c.date?' · '+new Date(c.date+'T00:00').toLocaleDateString('ru-RU'):''} · <b class="${m>=1?'up':'dn'}">×${m.toFixed(1).replace('.',',')}</b>`}return[label(r),d]},
   deposits:d=>{const days=Math.max(0,(new Date(d.end+'T00:00')-new Date())/864e5);const inc=d.amount*d.rate/100*days/365;return[d.bank,`${d.rate}% ${d.start?'с '+new Date(d.start+'T00:00').toLocaleDateString('ru-RU')+' ':''}до ${new Date(d.end+'T00:00').toLocaleDateString('ru-RU')} · доход ≈ ${fmt(inc)} ₸`]},
   accounts:a=>[a.bank,a.cur==='USD'?`${fmt(a.amount)} $`:'в тенге'],
-  stocks:s=>{const p=stPrice(s),c=curSign(stCur(s)),K=s.k&&KI[s.ticker];let d=`${fmtP(s.qty)} шт × ${fmtP(p)} ${c}${K?' · KASE':''}`;if(s.buy){const m=p/s.buy;d+=`<br>куплено по ${fmtP(s.buy)} ${c}${s.date?' · '+new Date(s.date+'T00:00').toLocaleDateString('ru-RU'):''} · <b class="${m>=1?'up':'dn'}">${m>=1?'+':''}${((m-1)*100).toFixed(1).replace('.',',')}%</b>`}return[K?`${s.ticker} · ${K.n}${K.kind?' ('+K.kind+')':''}`:s.ticker,d]}
+  stocks:s=>{
+    const p=stPrice(s),c=curSign(stCur(s)),us=isUsStock(s),K=!us&&s.k&&KI[s.ticker];
+    const exchange=us?US_MARKETS[s.exchange]:K?'KASE':'';
+    const title=us&&s.company?`${s.ticker} · ${s.company}`:K?`${s.ticker} · ${K.n}${K.kind?' ('+K.kind+')':''}`:s.ticker;
+    const unitPrice=positive(p)?(us?usdStockPrice.format(p):fmtP(p))+' '+c:'—';
+    let d=`${stockQty.format(s.qty)} шт × ${unitPrice}${exchange?' · '+exchange:''}`;
+    const result=stockReturn(s);
+    if(result)d+=`<br>Вложено ${money(result.cost,result.cur)} · ${returnMarkup(result.cost,result.value,result.cur)}`;
+    if(s.estimated)d+='<br>Расчётная позиция';
+    return [title,d];
+  }
 };
 const sumKind=k=>S[k].reduce((a,x)=>a+val[k](x),0);
 
@@ -358,7 +590,7 @@ function histInsert(k,x,until){
   const h=S.hist,nowT=Date.now()/1000,s=sinceOf(x);
   if(!h?.length||s==null||s>nowT-864e2)return false;
   const end=Math.min(until,nowT);if(s>=end)return false;
-  const cur=val[k](x),cost=x.buy?(k==='stocks'?toKzt(x.buy*x.qty,stCur(x)):x.buy*x.qty):cur;
+  const cur=val[k](x),cost=x.buy?(k==='stocks'?inKztAtPurchase(x.buy*x.qty,x):x.buy*x.qty):cur;
   const v=t=>cost+(cur-cost)*Math.min(1,Math.max(0,(t-s)/(nowT-s)));
   const old=h.slice(),base=t=>t<old[0][0]?0:atT(old,t);
   const n=Math.min(40,Math.ceil((end-s)/864e2)),grid=[];
@@ -399,10 +631,23 @@ function drawChart(){
   if(hi-lo<1){const m=Math.max(Math.abs(hi)*.05,1);lo-=m;hi+=m}
   const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
   const X=t=>(t-t0)/(now-t0)*1000,Y=v=>120-(v-lo)/(hi-lo)*120;
-  let d=`M0 ${Y(pts[0][1]).toFixed(1)}`;
-  for(let i=1;i<pts.length;i++)d+=`H${X(pts[i][0]).toFixed(1)}V${Y(pts[i][1]).toFixed(1)}`;   // ступеньки: капитал меняется скачком
-  const start=pts[0][1],end=pts[pts.length-1][1],c=end>=start?'#3ccf8e':'#ff6b5f';
-  $('chart').innerHTML=`<svg viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs><path d="${d}V120H0Z" fill="url(#cg)"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="guide" hidden></div><div class="dot"></div>`;
+  const start=pts[0][1],end=pts[pts.length-1][1];
+  const paths={0:'',1:'','-1':''};
+  let prevX=0,prevY=Y(start).toFixed(1),direction=0,area=`M0 ${prevY}`;
+  for(let i=1;i<pts.length;i++){
+    const [time,value]=pts[i],x=X(time).toFixed(1),y=Y(value).toFixed(1);
+    const change=Math.sign(value-pts[i-1][1]);
+    paths[direction]+=`M${prevX} ${prevY}H${x}`;
+    if(change){
+      paths[change]+=`M${x} ${prevY}V${y}`;
+      direction=change;
+    }
+    area+=`H${x}V${y}`;
+    prevX=x;prevY=y;
+  }
+  const strokes=[[0,'#a7bfdc'],[1,'#3ccf8e'],[-1,'#ff6b5f']].filter(([sign])=>paths[sign]).map(([sign,color])=>
+    `<path d="${paths[sign]}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('');
+  $('chart').innerHTML=`<svg viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#83aeea" stop-opacity=".28"/><stop offset="1" stop-color="#83aeea" stop-opacity="0"/></linearGradient></defs><path d="${area}V120H0Z" fill="url(#cg)"/>${strokes}</svg><div class="guide" hidden></div><div class="dot"></div>`;
   CH={pts,t0,now,start,X,Y,tail:P[2],short:P[1]&&P[1]<=864e2};
   moveDot(now,end);
   $('ax0').textContent=dtLabel(t0,CH.short);
@@ -433,41 +678,145 @@ function coinPnl(){
   const cost=b.reduce((a,c)=>a+c.buy*c.qty,0),now=b.reduce((a,c)=>a+val.coins(c),0),m=now/cost;
   return`<div class="pnl">Вложено ${fmt(cost)} ₸ · сейчас ${fmt(now)} ₸ · <b class="${m>=1?'up':'dn'}">${now>=cost?'+':''}${fmt(now-cost)} ₸, ×${m.toFixed(2).replace('.',',')}</b></div>`;
 }
+const chevron='<svg class="chevron" aria-hidden="true"><use href="#i-next"/></svg>';
+function drawPreview(){
+  const entries=[];
+  for(const {k,name} of KINDS){
+    const row=S[k][0];
+    if(!row)continue;
+    const reg=k==='coins'?regOf(row.reg):null;
+    const title=k==='coins'?reg?.name||'Нет в реестре':line[k](row)[0];
+    const picture=k==='coins'?thumb(reg):icon(k);
+    entries.push(`<li><button type="button" data-edit="${k}:${esc(row.id)}">${picture}<span><span class="kind">${name}</span>${esc(title)}</span><span class="value">${fmt(val[k](row))} ₸</span>${chevron}</button></li>`);
+  }
+  $('preview').innerHTML=entries.join('')||'<li class="empty">Добавьте актив, чтобы увидеть его здесь</li>';
+}
 function render(){
   const sums=KINDS.map(K=>sumKind(K.k)),total=sums.reduce((a,b)=>a+b,0);
   curTotal=total;recHist(total);if(histOn)backfill();drawChart();
   const cnt=KINDS.reduce((a,K)=>a+S[K.k].length,0);
-  $('subline').textContent=total?`${cnt} позиций · ≈ ${fmt(total/(+S.usd||1))} $`:'Добавьте первый актив кнопкой +';
+  $('subline').textContent=cnt?`${cnt} позиций · ≈ ${fmt(total/(+S.usd||1))} $`:'Добавьте первый актив кнопкой «+ Актив»';
   const b=S.coins.filter(c=>c.buy);
   if(b.length){const cost=b.reduce((a,c)=>a+c.buy*c.qty,0),now=b.reduce((a,c)=>a+val.coins(c),0),m=now/cost;$('pnlhero').innerHTML=`<span class="chip ${m>=1?'up':'dn'}">${m>=1?'▲':'▼'} ${now>=cost?'+':''}${fmt(now-cost)} ₸ по монетам</span><span class="chip">×${m.toFixed(2).replace('.',',')} к цене покупки</span>`}else $('pnlhero').innerHTML=`<span class="chip">Курс $: ${String(S.usd).replace('.',',')} ₸</span>`;
   $('strip').innerHTML=KINDS.map((K,i)=>`<div title="${K.name}" style="width:${total?sums[i]/total*100:0}%;background:${K.color}"></div>`).join('');
-  $('legend').innerHTML=KINDS.map((K,i)=>`<span><i style="background:${K.color}"></i>${K.name}<b>${total?Math.round(sums[i]/total*100):0}%</b></span>`).join('');
+  $('legend').innerHTML=KINDS.map((K,i)=>`<div><i style="background:${K.color}"></i><span>${K.name}</span><b class="allocation-value">${fmt(sums[i])} ₸</b><b class="share">${total?Math.round(sums[i]/total*100):0}%</b></div>`).join('');
   $('cards').innerHTML=KINDS.map((K,i)=>`<section class="card acc"><header>${icon(K.k)}<h3>${K.name}</h3><span class="sum">${fmt(sums[i])} ₸</span><button class="add" data-add="${K.k}" aria-label="Добавить: ${K.name}">+</button></header>${K.k==='coins'?coinPnl():''}
-    <ul class="rows">${S[K.k].length?S[K.k].map(x=>{const[t,d]=line[K.k](x);const body=`<div><div class="t">${esc(t)}</div><div class="d">${d}</div></div>`;return`<li data-edit="${K.k}:${esc(x.id)}" role="button" tabindex="0" aria-label="Изменить: ${esc(t)}">${K.k==='coins'?`<div class="ci">${thumb(regOf(x.reg))}${body}</div>`:body}<div class="v">${fmt(val[K.k](x))} ₸</div><button class="x" data-del="${K.k}:${x.id}" aria-label="Удалить">✕</button></li>`}).join(''):'<li class="empty" style="display:block">Пока пусто. Нажмите +, чтобы добавить</li>'}</ul></section>`).join('');
-  drawReg();
+    <ul class="rows">${S[K.k].length?S[K.k].map(x=>{const[t,d]=line[K.k](x);const body=`<div><div class="t">${esc(t)}</div><div class="d">${d}</div></div>`;return`<li data-edit="${K.k}:${esc(x.id)}" role="button" tabindex="0" aria-label="Изменить: ${esc(t)}">${K.k==='coins'?`<div class="ci">${thumb(regOf(x.reg))}${body}</div>`:body}<div class="v">${fmt(val[K.k](x))} ₸</div><button class="x" data-del="${K.k}:${esc(x.id)}" aria-label="Удалить">✕</button></li>`}).join(''):'<li class="empty">Пока пусто. Нажмите +, чтобы добавить</li>'}</ul></section>`).join('');
+  drawPreview();drawReg();drawK();
   $('usd').value=S.usd;$('gold').value=S.gold;$('silver').value=S.silver;
   $('metalsrc').textContent=`Золото: ${fmt(GOLD0)} ₸/г, Нацбанк РК на 08.12.2026. Серебро: около ${fmt(SILVER0)} ₸/г (≈ $45 за унцию по курсу Нацбанка 463,09 ₸ на 09.12.2026). Цены можно поменять.`;
   save();
 }
 
+const quoteLabel={nb:'Цена НБ',metal:'По металлу',own:'Своя цена',kase:'KASE'};
+const ownPrice=v=>v!=null&&v!=='';
+function coinQuote(r){
+  if(ownPrice(S.prices[r.id])||r.price!=null)return {p:priceOf(r),src:'own'};
+  const {p,src}=autoP(r);
+  return {p:src?p:null,src};
+}
+function marketEntry(k,id,picture,title,price,src,caption=quoteLabel[src]){
+  return `<li><button class="market-entry" type="button" data-quote-kind="${k}" data-quote-id="${esc(id)}"><span class="ci">${picture}<span class="title">${esc(title)}</span></span><span class="quote">${price}${caption?`<small class="${src}">${caption}</small>`:''}</span>${chevron}</button></li>`;
+}
 function drawReg(){
   const list=find($('rq').value,40),total=allReg().length;
   $('regcount').textContent=`${total} монет`;
-  $('regbody').innerHTML=list.map(r=>`<tr><td><div class="ci">${thumb(r)}<div>${esc(r.name)}${r.nom?' · '+esc(r.nom)+' ₸':''}<div class="note">${[r.ser,r.tir?'тираж '+r.tir:'',r.q].filter(Boolean).map(esc).join(' · ')}</div></div></div></td><td>${esc(r.year||'')}</td><td>${esc(r.metal)}${r.w?`<div class="note">${r.w} г</div>`:''}</td><td class="n">${(a=>a.src==='nb'?`${fmt(a.p)}<div><span class="tag nb">цена НБ</span></div>`:a.src==='metal'?`${fmt(a.p)}<div><span class="tag">по металлу</span></div>`:'—')(autoP(r))}</td><td class="n"><input type="number" min="0" placeholder="${r.price!=null?+r.price:'Своя цена, ₸'}" value="${S.prices[r.id]??''}" data-reg="${esc(r.id)}" aria-label="Своя цена ${esc(r.name)}"></td></tr>`).join('')||'<tr><td colspan="5" class="note">Ничего не нашлось</td></tr>';
+  $('regbody').innerHTML=list.map(r=>{
+    const {p,src}=coinQuote(r);
+    return marketEntry('coins',r.id,thumb(r),label(r),p==null?'—':fmt(p)+' ₸',src);
+  }).join('')||'<li class="empty">Ничего не нашлось</li>';
   $('regmore').textContent=list.length>=40?'Показаны первые 40. Уточните поиск.':'';
-  drawK();
 }
 function drawK(){
   const list=findK($('kq').value,30);
   $('kcount').textContent=`${KS.length} бумаг на KASE`;
-  $('kbody').innerHTML=list.map(r=>`<tr><td><b>${esc(r.t)}</b> · ${esc(r.n)}${r.kind?` <span class="tag">${esc(r.kind)}</span>`:''}</td><td>${esc(r.d||'сделок не было')}</td><td></td><td class="n">${r.p!=null?fmtP(r.p)+' '+curSign(r.cur):'—'}</td><td class="n"><input type="number" min="0" step="any" placeholder="Своя цена, ${curSign(r.cur)}" value="${S.sprices[r.t]??''}" data-sp="${esc(r.t)}" aria-label="Своя цена ${esc(r.t)}"></td></tr>`).join('')||'<tr><td colspan="5" class="note">Ничего не нашлось</td></tr>';
+  $('kbody').innerHTML=list.map(r=>{
+    const p=kPrice(r.t),src=ownPrice(S.sprices[r.t])?'own':p!=null?'kase':'';
+    const title=`${r.t} · ${r.n}${r.kind?' · '+r.kind:''}`;
+    return marketEntry('stocks',r.t,icon('stocks'),title,p==null?'—':fmtP(p)+' '+curSign(r.cur),src);
+  }).join('')||'<li class="empty">Ничего не нашлось</li>';
   $('kmore').textContent=list.length>=30?'Показаны первые 30. Уточните поиск.':'';
 }
 $('rq').oninput=drawReg;$('kq').oninput=drawK;
-$('kbody').addEventListener('change',e=>{const t=e.target.dataset.sp;if(!t)return;const v=e.target.value;if(v==='')delete S.sprices[t];else S.sprices[t]=Math.max(0,+v||0);render()});
-$('qa').innerHTML=KINDS.map(K=>`<button data-add="${K.k}">${icon(K.k)}<span>${K.one}</span></button>`).join('');
-$('qa').addEventListener('click',e=>{const a=e.target.closest('[data-add]');if(a)open(a.dataset.add)});
-$('today').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+function drawUsMarket(){
+  const snapshot=usMarkets.get(activeUs),rows=snapshot?.rows;
+  const local=LIVE_OK&&LOCAL;
+  $('usq').disabled=!rows;
+  $('usreload').hidden=!local;
+  $('usreload').disabled=!!snapshot?.loading;
+  if(!local)$('usstatus').textContent='Котировки доступны при локальном запуске приложения.';
+  else if(snapshot?.loading)$('usstatus').textContent='Обновляю котировки Nasdaq…';
+  else if(snapshot?.error&&!rows)$('usstatus').textContent='Не удалось загрузить котировки Nasdaq.';
+  else if(snapshot?.error||snapshot?.stale)$('usstatus').textContent='Показан сохранённый снимок котировок Nasdaq.';
+  else if(rows)$('usstatus').textContent='Nasdaq · получено '+new Date(snapshot.ts*1000).toLocaleString('ru-RU',{
+    day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'
+  });
+  else $('usstatus').textContent='';
+
+  const query=$('usq').value.trim().toUpperCase(),tickerQuery=query.replace(/\//g,'.');
+  const ticker=row=>row.t.replace(/\//g,'.');
+  const rank=row=>ticker(row)===tickerQuery?0:ticker(row).startsWith(tickerQuery)?1:2;
+  const matches=!rows?[]:query?rows.filter(row=>ticker(row).includes(tickerQuery)||row.n.toUpperCase().includes(query))
+    .sort((a,b)=>rank(a)-rank(b)):rows;
+  $('usbody').innerHTML=matches.slice(0,usLimit).map(row=>{
+    const price=row.p==null?'—':usdStockPrice.format(row.p)+' $';
+    const change=row.p==null?null:row.change;
+    const trend=change>0?'up':change<0?'dn':'';
+    return marketEntry(activeUs,row.t,icon('stocks'),`${row.t} · ${row.n}`,price,trend,
+      change==null?'':signedStock.format(change)+'%');
+  }).join('')||(rows?'<li class="empty">Ничего не нашлось</li>':'');
+  $('uscount').textContent=matches.length?`Показано ${fmt(Math.min(usLimit,matches.length))} из ${fmt(matches.length)}`:'';
+  $('usmore').hidden=matches.length<=usLimit;
+}
+function updateUsHoldings(exchange,snapshot){
+  const holdings=S.stocks.filter(x=>x.exchange===exchange);
+  if(!holdings.length||!snapshot?.rows)return;
+  const prices=new Map(snapshot.rows.map(row=>[row.t,row.p]));
+  S.usQuotes??={};
+  let changed=false;
+  for(const stock of holdings){
+    const key=usQuoteKey(stock),price=prices.get(stock.ticker),saved=S.usQuotes[key];
+    if(!positive(price)||(saved&&saved.ts>=snapshot.ts))continue;
+    S.usQuotes[key]={p:price,ts:snapshot.ts};
+    changed=true;
+  }
+  return changed;
+}
+async function loadUsMarket(exchange,force=false){
+  if(!LIVE_OK||!LOCAL)return;
+  let snapshot=usMarkets.get(exchange);
+  if(snapshot?.loading)return;
+  if(!force&&snapshot?.fetchedAt&&Date.now()-snapshot.fetchedAt<5*60*1000){
+    if(updateUsHoldings(exchange,snapshot))render();
+    return;
+  }
+  snapshot={...snapshot,loading:true};
+  usMarkets.set(exchange,snapshot);
+  if(activeUs===exchange)drawUsMarket();
+  try{
+    const params=new URLSearchParams({exchange});
+    if(force)params.set('force','1');
+    const response=await fetch('/api/us-market?'+params,{cache:'no-store'});
+    if(!response.ok)throw new Error('Список недоступен');
+    const loaded=await response.json();
+    if(!Array.isArray(loaded.rows)||!loaded.rows.length)throw new Error('Пустой список');
+    Object.assign(snapshot,loaded,{fetchedAt:Date.now(),error:false});
+    if(updateUsHoldings(exchange,snapshot))render();
+  }catch(e){
+    snapshot.error=true;
+    snapshot.fetchedAt=0;
+  }finally{
+    snapshot.loading=false;
+    if(activeUs===exchange)drawUsMarket();
+  }
+}
+function refreshUsHoldings(force=false){
+  const exchanges=new Set(S.stocks.filter(isUsStock).map(x=>x.exchange));
+  for(const exchange of exchanges)loadUsMarket(exchange,force);
+}
+$('usq').oninput=()=>{usLimit=30;drawUsMarket()};
+$('usmore').onclick=()=>{usLimit+=30;drawUsMarket()};
+$('usreload').onclick=()=>loadUsMarket(activeUs,true);
 let undoData=null,tt;
 function toast(msg,fn){undoData=fn||null;$('undo').style.display=fn?'':'none';$('toastText').textContent=msg;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>{$('toast').style.display='none';undoData=null},5000)}
 $('undo').onclick=()=>{if(undoData){undoData();render()}$('toast').style.display='none';undoData=null};
@@ -476,14 +825,330 @@ const F={
   coins:()=>`<h2>Добавить монету</h2><input id="q" placeholder="Поиск: меркурий, барс, 2025…" aria-label="Поиск монеты"><div class="pick" id="pick"></div><div class="two"><label>Количество<input id="qty" type="number" min="1" value="1" required></label><label>Цена покупки за шт, ₸<input id="buy" type="number" min="0" placeholder="необязательно"></label></div><div class="two"><label>Дата покупки<input id="bdate" type="date"></label><label>Текущая цена, ₸<input id="mkt" type="number" min="0" placeholder="с аукциона, если знаете"></label></div><div class="note" id="cost"></div>`,
   deposits:()=>`<h2>Новый депозит</h2><label>Банк или название<input id="bank" required></label><div class="two"><label>Сумма, ₸<input id="amount" type="number" min="0" required></label><label>Ставка, %<input id="rate" type="number" min="0" step="0.1" required></label></div><div class="two"><label>Дата открытия<input id="dstart" type="date"></label><label>Дата окончания<input id="end" type="date" required></label></div>`,
   accounts:()=>`<h2>Новый счёт</h2><label>Банк или название<input id="bank" required></label><div class="two"><label>Остаток<input id="amount" type="number" min="0" step="0.01" required></label><label>Валюта<select id="cur"><option value="KZT">₸ тенге</option><option value="USD">$ доллар</option></select></label></div>`,
-  stocks:()=>`<h2>Добавить акции</h2><input id="sq" placeholder="Поиск по KASE: KSPI, Казатомпром…" aria-label="Поиск акции"><div class="pick" id="spick"></div><div class="two"><label>Количество<input id="qty" type="number" min="0" step="any" value="1" required></label><label>Цена покупки за шт<input id="buy" type="number" min="0" step="any" placeholder="необязательно"></label></div><label>Дата покупки<input id="bdate" type="date"></label><details class="info"><summary>Акции нет на KASE (Apple, Tesla…)</summary><div class="two" style="margin-top:8px"><label>Тикер<input id="ticker"></label><label>Цена за шт<input id="price" type="number" min="0" step="0.01"></label></div><label style="margin-top:8px">Валюта<select id="cur"><option value="USD">$ доллар</option><option value="KZT">₸ тенге</option></select></label></details><div class="note" id="scost"></div>`
+  stocks:()=>`<h2>Добавить акции</h2><div class="tools stock-actions"><a class="btn market-button" href="#market-nasdaq" data-stock-market>NASDAQ</a><a class="btn market-button" href="#market-nyse" data-stock-market>NYSE</a></div><input id="sq" placeholder="Поиск по KASE: KSPI, Казатомпром…" aria-label="Поиск акции на KASE"><div class="pick" id="spick"></div><div class="two"><label>Количество<input id="qty" type="number" min="0" step="any" value="1" required></label><label>Цена покупки за шт<input id="buy" type="number" min="0" step="any" placeholder="необязательно"></label></div><label>Дата покупки<input id="bdate" type="date"></label><details class="info"><summary>Добавить по своему тикеру</summary><div class="two" style="margin-top:8px"><label>Тикер<input id="ticker"></label><label>Цена за шт<input id="price" type="number" min="0" step="0.01"></label></div><label style="margin-top:8px">Валюта<select id="cur"><option value="USD">$ доллар</option><option value="KZT">₸ тенге</option></select></label></details><div class="note" id="scost"></div>`
 };
-let mode,chosen;
+let mode,chosen,quote;
+function openAssetChooser(){
+  mode='choose';$('dlg').returnValue='';
+  $('form').innerHTML=`<h2>Добавить актив</h2><div class="asset-choices">${KINDS.map(({k,one})=>
+    `<button type="button" data-kind="${k}">${icon(k)}${one}</button>`).join('')}</div>
+    <div class="tools"><button class="btn" value="cancel">Отмена</button></div>`;
+  $('dlg').showModal();
+}
+$('addasset').onclick=openAssetChooser;
+$('form').addEventListener('click',event=>{
+  if(event.target.closest('[data-stock-market]'))$('dlg').close('cancel');
+  const kind=event.target.closest('[data-kind]');
+  if(kind)open(kind.dataset.kind);
+});
+const STOCK_PERIODS=[[7,'1Н'],[30,'1М'],[90,'3М'],[180,'6М'],[365,'1Г']];
+const stockDate=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const signedStock=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2,signDisplay:'exceptZero'});
+function stockAnalysis(source,provider){
+  return `<section class="stock-analysis" aria-label="Динамика котировок">
+    <p class="note stock-status" id="stock-status" role="status"></p>
+    <button class="btn" type="button" id="stock-retry" hidden>Повторить загрузку</button>
+    <div id="stock-history" hidden>
+      <dl class="stock-overview">
+        <div><dt>Последняя дневная цена</dt><dd id="stock-last"></dd><dd class="delta" id="stock-date"></dd></div>
+        <div><dt>Изменение за период</dt><dd id="stock-change"></dd><dd class="delta" id="stock-delta"></dd></div>
+      </dl>
+      <div class="stock-periods" role="group" aria-label="Период графика">${STOCK_PERIODS.map(([days,label])=>
+        `<button type="button" data-days="${days}">${label}</button>`).join('')}</div>
+      <div class="stock-chartframe">
+        <div class="stock-plot" id="stock-plot" tabindex="0" role="group" aria-label="График цены. Стрелки переключают даты."></div>
+        <div class="stock-levels" id="stock-levels" aria-hidden="true"></div>
+      </div>
+      <div class="stock-axis" id="stock-axis"></div>
+      <p class="stock-sample" id="stock-sample"></p>
+      <dl class="stock-range">
+        <div><dt>Мин. цена торгов</dt><dd id="stock-low"></dd></div>
+        <div><dt>Макс. цена торгов</dt><dd id="stock-high"></dd></div>
+      </dl>
+    </div>
+    <p class="stock-source"><a href="${source}" target="_blank" rel="noopener">На сайте ${provider} ↗</a><span id="stock-method" hidden> · Изменение от первой до последней дневной цены за период, без дивидендов.</span></p>
+  </section>`;
+}
+function selectStockPoint(selection,index){
+  const {points,x,y}=selection.chart;
+  const [stamp,price]=points[index];
+  const left=x(stamp)+'%',top=y(price)+'%';
+  $('stock-guide').style.left=left;
+  $('stock-dot').style.left=left;
+  $('stock-dot').style.top=top;
+  $('stock-sample').textContent=stockDate.format(stamp*1000)+' · '+selection.format(price)+' '+selection.unit;
+  selection.chart.index=index;
+}
+function drawStockHistory(selection,days){
+  const history=selection.points,last=history[history.length-1];
+  const points=history.filter(([time])=>time>=last[0]-days*86400);
+  const first=points[0],change=last[1]-first[1];
+  const price=v=>selection.format(v)+' '+selection.unit;
+  const values=points.map(row=>row[1]),min=Math.min(...values),max=Math.max(...values);
+  const pad=max===min?max*.02:(max-min)*.12;
+  const bottom=Math.max(0,min-pad),top=max+pad;
+  const x=time=>last[0]===first[0]?50:100*(time-first[0])/(last[0]-first[0]);
+  const y=value=>100*(top-value)/(top-bottom);
+  const coord=(stamp,value)=>[8+x(stamp)*9.84,y(value)*1.46];
+  const path=points.map(([stamp,value],i)=>`${i?'L':'M'}${coord(stamp,value).map(n=>n.toFixed(2)).join(' ')}`).join('');
+  const lower=points.map(row=>row[2]).filter(v=>v!=null);
+  const upper=points.map(row=>row[3]).filter(v=>v!=null);
+  const enough=points.length>1;
+  const trend=change>0?'up':change<0?'dn':'';
+  const stroke=trend?'var(--'+trend+')':'var(--pri)';
+  $('stock-last').textContent=price(last[1]);
+  $('stock-date').textContent=stockDate.format(last[0]*1000);
+  $('stock-change').textContent=enough?signedStock.format(100*change/first[1])+'%':'—';
+  $('stock-change').className=trend;
+  $('stock-delta').textContent=enough?signedStock.format(change)+' '+selection.unit:'Одна торговая дата';
+  $('stock-low').textContent=lower.length?price(Math.min(...lower)):'—';
+  $('stock-high').textContent=upper.length?price(Math.max(...upper)):'—';
+  $('stock-history').querySelectorAll('[data-days]').forEach(button=>button.setAttribute('aria-pressed',String(+button.dataset.days===days)));
+  $('stock-levels').innerHTML=[top,(top+bottom)/2,bottom].map(value=>`<span>${selection.format(value)}</span>`).join('');
+  $('stock-axis').innerHTML=`<span>${stockDate.format(first[0]*1000)}</span>${enough?`<span>${stockDate.format(last[0]*1000)}</span>`:''}`;
+  const [firstX]=coord(first[0],first[1]);
+  $('stock-plot').innerHTML=`<svg viewBox="0 0 1000 146" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="stock-fill" x2="0" y2="100%"><stop stop-color="${stroke}" stop-opacity=".2"/><stop offset="1" stop-color="${stroke}" stop-opacity="0"/></linearGradient></defs>
+    <path d="M0 .5H1000M0 73H1000M0 145.5H1000" fill="none" stroke="var(--line)" vector-effect="non-scaling-stroke"/>
+    ${enough?`<path d="${path}V146H${firstX}Z" fill="url(#stock-fill)"/>
+      <path d="${path}" fill="none" stroke="${stroke}" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`:''}
+    </svg><div class="stock-guide" id="stock-guide"></div><div class="stock-dot" id="stock-dot"></div>`;
+  const pointX=stamp=>coord(stamp,0)[0]/10;
+  selection.chart={points,x:pointX,y,index:points.length-1};
+  selectStockPoint(selection,points.length-1);
+  const inspect=event=>{
+    const bounds=event.currentTarget.getBoundingClientRect();
+    const aim=100*(event.clientX-bounds.left)/bounds.width;
+    const closest=points.reduce((best,row,i)=>Math.abs(pointX(row[0])-aim)<Math.abs(pointX(points[best][0])-aim)?i:best,0);
+    selectStockPoint(selection,closest);
+  };
+  $('stock-plot').onpointerdown=inspect;
+  $('stock-plot').onpointermove=inspect;
+  $('stock-plot').onpointerleave=event=>{if(event.pointerType!=='touch')selectStockPoint(selection,points.length-1)};
+  $('stock-plot').onkeydown=event=>{
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();
+    const i=selection.chart.index+(event.key==='ArrowLeft'?-1:1);
+    selectStockPoint(selection,Math.max(0,Math.min(points.length-1,i)));
+  };
+}
+async function loadStockHistory(selection){
+  const status=$('stock-status');
+  const {provider,exchange}=selection;
+  if(!LIVE_OK||!LOCAL){
+    status.textContent=`График доступен при локальном запуске. Историю также можно открыть на сайте ${provider}.`;
+    return;
+  }
+  const retry=$('stock-retry');
+  retry.hidden=true;
+  status.textContent=`Загружаю историю ${provider}…`;
+  const stillOpen=()=>quote===selection&&mode==='quote'&&$('dlg').open;
+  try{
+    const history=await requestStockHistory(selection);
+    if(!stillOpen())return;
+    if(!history.points.length){
+      status.textContent=`${provider} пока не показывает дневные котировки для этой бумаги.`;
+      return;
+    }
+    selection.points=history.points;
+    drawStockHistory(selection,30);
+    $('stock-history').hidden=false;
+    $('stock-method').hidden=false;
+    $('stock-quote').hidden=exchange==='kase';
+    status.textContent=history.stale?'Показана последняя сохранённая история.':'';
+    $('stock-history').onclick=event=>{
+      const period=event.target.closest('[data-days]');
+      if(period)drawStockHistory(selection,+period.dataset.days);
+    };
+  }catch(e){
+    if(!stillOpen())return;
+    status.textContent=`История ${provider} сейчас недоступна.`;
+    retry.hidden=false;
+    retry.onclick=()=>loadStockHistory(selection);
+  }
+}
+async function requestStockHistory({exchange,id},until){
+  const params=new URLSearchParams({exchange,symbol:id});
+  if(until)params.set('until',until);
+  const response=await fetch('/api/stock-history?'+params,{cache:'no-store'});
+  if(!response.ok)throw new Error('История торгов недоступна.');
+  return response.json();
+}
+function openQuote(kind,id){
+  const coin=kind==='coins',us=!!US_MARKETS[kind];
+  const row=coin?regOf(id):us?usMarkets.get(kind)?.rows?.find(stock=>stock.t===id):KI[id];
+  if(!row)return;
+  mode='quote';$('dlg').returnValue='';
+  const pricing=coin?S.prices:us?null:S.sprices;
+  const unit=coin?'₸':us?'$':curSign(row.cur);
+  const provider=us?'Nasdaq':'KASE',format=us?usdStockPrice.format:fmtP;
+  quote={kind,id,row,cur:coin?'KZT':us?'USD':row.cur,unit,provider,format,exchange:us?kind:'kase'};
+  const title=coin?row.name:`${row.t} · ${row.n}`;
+  const auto=coin?autoP(row):null;
+  const base=coin?(row.price??(auto.src?auto.p:null)):row.p;
+  const price=base==null?'—':format(base)+' '+unit;
+  const source=coin?(row.price!=null?'Цена в каталоге':quoteLabel[auto.src]||'Цена в каталоге'):us?'Цена в списке Nasdaq':'Цена KASE';
+  const historyUrl=us?`https://www.nasdaq.com/market-activity/stocks/${id.toLowerCase().split('/').map(encodeURIComponent).join('/')}/historical`:
+    `https://kase.kz/ru/investors/${row.kind==='GDR'?'depts':'shares'}/${encodeURIComponent(id)}`;
+  const facts=coin?[
+    ['Номинал',row.nom?row.nom+' ₸':''],['Год',row.year],['Металл',row.metal],
+    ['Вес',row.w?row.w+' г':''],['Серия',row.ser],['Тираж',row.tir],['Качество',row.q]
+  ]:[];
+  $('form').innerHTML=`<div class="head${coin?'':' stock-head'}">${coin?thumb(row):icon('stocks')}<h2${coin?'':' tabindex="-1" autofocus'}>${esc(title)}</h2>
+    ${coin?'':'<button class="btn stock-close" value="cancel" formnovalidate aria-label="Закрыть карточку">✕</button>'}</div>
+    <div class="sum"${coin?'':' id="stock-quote"'}>${source} <b>${price}</b>${!coin&&row.d?' · '+esc(row.d):''}</div>
+    ${coin?'':`<div class="tools stock-actions"><button class="btn main" type="button" id="add-tracked-stock">Добавить в портфель</button>
+      ${LIVE_OK&&LOCAL?'<button class="btn" type="button" id="estimate-stock">Рассчитать вложение</button>':''}</div>`}
+    ${coin?`<dl class="facts">${facts.filter(([,value])=>value).map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:stockAnalysis(historyUrl,provider)}
+    ${pricing?`<label>${coin?'Своя цена':'Своя цена для портфеля'}, ${unit}<input id="quoteprice" type="number" min="0" step="any" value="${esc(pricing[id]??'')}" placeholder="По котировке"></label>
+      <div class="tools"><button class="btn main" value="ok">Сохранить цену</button>${coin?'<button class="btn" value="cancel" formnovalidate>Закрыть</button>':''}</div>`:''}`;
+  if(!$('dlg').open)$('dlg').showModal();
+  else $('form').querySelector('h2[tabindex]')?.focus();
+  if(!coin){
+    const selection=quote;
+    $('add-tracked-stock').onclick=()=>openStockLot(selection);
+    if($('estimate-stock'))$('estimate-stock').onclick=()=>openInvestmentEstimate(selection);
+    loadStockHistory(selection);
+  }
+}
+let stockDraft;
+function currentMarketPrice(selection){
+  if(selection.exchange==='kase')return kPrice(selection.id)??selection.row.p;
+  return usMarkets.get(selection.exchange)?.rows?.find(row=>row.t===selection.id)?.p??selection.row.p;
+}
+async function purchaseUsdRate(day){
+  const response=await fetch('/api/usd-rate?'+new URLSearchParams({date:day}),{cache:'no-store'});
+  if(!response.ok)throw new Error('Курс доллара за эту дату недоступен.');
+  const {rate}=await response.json();
+  if(!positive(rate))throw new Error('Курс доллара за эту дату недоступен.');
+  return rate;
+}
+function openStockLot(selection){
+  mode='stock-lot';$('dlg').returnValue='';
+  stockDraft={selection};
+  const {id,row,unit,cur}=selection;
+  $('form').innerHTML=`<h2>Добавить в портфель</h2><p class="sum investment-sub">${esc(id+' · '+row.n)}</p>
+    <div class="two"><label>Количество акций<input id="lot-qty" type="number" min="0.00000001" step="any" value="1" required></label>
+    <label>Цена покупки за акцию, ${unit}<input id="lot-buy" type="number" min="0.00000001" step="any" placeholder="Необязательно"></label></div>
+    <label>Дата покупки<input id="lot-date" type="date" max="${localDate(new Date())}"></label>
+    ${cur==='USD'?'<label>Курс доллара при покупке, ₸<input id="lot-fx" type="number" min="0.00000001" step="any" placeholder="Необязательно"></label><p class="note investment-sub" id="lot-fx-status" role="status"></p>':''}
+    <div class="tools stock-actions"><button class="btn main" id="lot-save" value="ok">Добавить</button><button class="btn" type="button" id="stock-back">Назад</button></div>`;
+  $('stock-back').onclick=()=>openQuote(selection.kind,id);
+  $('lot-qty').focus();
+  if(!LOCAL||cur!=='USD')return;
+  const draft=stockDraft,field=$('lot-fx'),date=$('lot-date'),status=$('lot-fx-status'),save=$('lot-save');
+  let autoValue='',request;
+  field.oninput=()=>{autoValue='';request=null;save.disabled=false;status.textContent=''};
+  date.onchange=async()=>{
+    const day=date.value;
+    request=null;save.disabled=false;
+    if(field.value&&field.value!==autoValue)return;
+    field.value='';autoValue='';
+    if(!day||!date.checkValidity()){status.textContent='';return}
+    const job=Symbol();request=job;
+    const active=()=>stockDraft===draft&&request===job&&mode==='stock-lot'&&$('dlg').open;
+    save.disabled=true;
+    status.textContent='Загружаю курс Нацбанка…';
+    try{
+      const rate=await purchaseUsdRate(day);
+      if(active()){
+        field.value=String(rate);autoValue=field.value;
+        status.textContent='Официальный курс НБК на дату покупки. Можно указать фактический курс.';
+      }
+    }catch(e){if(active())status.textContent='Курс НБК не получен. Его можно указать вручную.'}
+    finally{if(active())save.disabled=false}
+  };
+}
+function openInvestmentEstimate(selection){
+  mode='stock-estimate';$('dlg').returnValue='';
+  const draft={selection,result:null,job:null};
+  stockDraft=draft;
+  $('form').innerHTML=`<h2>Рассчитать вложение</h2><p class="sum investment-sub">${esc(selection.id+' · '+selection.row.n)}</p>
+    <div class="two">
+      <label>Сумма вложения<input id="estimate-amount" type="number" min="0.01" step="0.01" value="100000" required></label>
+      <label>Валюта суммы<select id="estimate-cur"><option value="KZT">Тенге (₸)</option><option value="USD">Доллары ($)</option></select></label>
+    </div>
+    <label>Дата вложения<input id="estimate-date" type="date" value="${shiftFromToday(-1)}" max="${localDate(new Date())}" required></label>
+    <div class="tools stock-actions"><button class="btn main" type="button" id="estimate-run">Рассчитать</button><button class="btn" type="button" id="stock-back">Назад</button></div>
+    <p class="note investment-sub" id="estimate-status" role="status"></p>
+    <div id="estimate-result" hidden>
+      <dl class="investment-result" id="estimate-metrics"></dl>
+      <p class="note" id="estimate-source"></p>
+      <p class="note">Расчёт по цене закрытия на дату вложения или предыдущий торговый день. Доли акций допустимы, дивиденды и комиссии не учитываются.</p>
+      <button class="btn" id="estimate-save" value="ok" disabled>Добавить расчётную позицию</button>
+    </div>`;
+  $('stock-back').onclick=()=>openQuote(selection.kind,selection.id);
+  $('estimate-run').onclick=()=>calculateInvestment(draft);
+  for(const id of ['estimate-amount','estimate-cur','estimate-date']){
+    $(id).oninput=()=>{
+      draft.result=null;draft.job=null;
+      $('estimate-result').hidden=true;
+      $('estimate-save').disabled=true;
+      $('estimate-status').textContent='';
+      $('estimate-run').disabled=false;
+    };
+  }
+  $('estimate-run').focus();
+}
+async function calculateInvestment(draft){
+  if(!$('form').reportValidity())return;
+  const {selection}=draft,amount=$('estimate-amount').valueAsNumber,cur=$('estimate-cur').value;
+  const day=$('estimate-date').value,until=Date.parse(day+'T00:00:00Z')/1000+86399;
+  const job=Symbol();
+  draft.job=job;draft.result=null;
+  $('estimate-result').hidden=true;$('estimate-save').disabled=true;$('estimate-run').disabled=true;
+  $('estimate-status').textContent='Загружаю историческую цену…';
+  const active=()=>stockDraft===draft&&draft.job===job&&mode==='stock-estimate'&&$('dlg').open;
+  try{
+    const recent=selection.points??(await requestStockHistory(selection)).points;
+    const points=recent.length&&recent[0][0]<=until?recent:(await requestStockHistory(selection,day)).points;
+    const trades=points.filter(row=>row[0]<=until);
+    const entry=trades[trades.length-1];
+    if(!entry)throw new Error('До этой даты в источнике нет цены. Выберите более позднюю дату.');
+    const tradeDay=new Date(entry[0]*1000).toISOString().slice(0,10),last=recent[recent.length-1];
+    const marketPrice=currentMarketPrice(selection),nowPrice=positive(marketPrice)?marketPrice:last?.[1];
+    if(!positive(nowPrice))throw new Error('Последняя цена акции сейчас недоступна.');
+    const cross=cur!==selection.cur,currentFx=+S.usd;
+    if(cross&&!positive(currentFx))throw new Error('Укажите текущий курс доллара в настройках.');
+    const buyFx=cross?await purchaseUsdRate(tradeDay):null;
+    const cost=cross?(cur==='KZT'?amount/buyFx:amount*buyFx):amount;
+    const qty=cost/entry[1],nativeValue=qty*nowPrice;
+    const value=cross?(cur==='KZT'?nativeValue*currentFx:nativeValue/currentFx):nativeValue;
+    if(!positive(qty)||!positive(value))throw new Error('Не получилось рассчитать вложение для этой суммы.');
+    if(!active())return;
+    draft.result={qty,buy:entry[1],day:tradeDay,buyFx:selection.cur==='USD'?buyFx:null,price:nowPrice,estimated:true};
+    $('estimate-metrics').innerHTML=`<div><dt>Вложено</dt><dd>${money(amount,cur)}</dd></div><div><dt>По последней котировке</dt><dd>${money(value,cur)}</dd></div>
+      <div><dt>Прирост или убыток</dt><dd>${returnMarkup(amount,value,cur)}</dd></div><div><dt>Количество акций</dt><dd>${stockQty.format(qty)}</dd></div>`;
+    const fxNote=cross?` · курс покупки ${fmtP(buyFx)} ₸/$ · текущий ${fmtP(currentFx)} ₸/$`:'';
+    $('estimate-source').textContent=`Цена покупки ${selection.format(entry[1])} ${selection.unit} · ${stockDate.format(entry[0]*1000)}${fxNote}`;
+    $('estimate-status').textContent='';
+    $('estimate-result').hidden=false;
+    $('estimate-save').disabled=false;
+  }catch(e){
+    if(active())$('estimate-status').textContent=e.message||'Не удалось рассчитать вложение.';
+  }finally{
+    if(active())$('estimate-run').disabled=false;
+  }
+}
+function saveTrackedStock(selection,details){
+  const {id,cur,exchange,row}=selection;
+  const lastPrice=details.price??currentMarketPrice(selection);
+  const stock={id:uid('s'),ticker:id,qty:details.qty,price:positive(lastPrice)?lastPrice:0,cur};
+  if(exchange==='kase')stock.k=1;else Object.assign(stock,{exchange,company:row.n});
+  if(positive(details.buy))stock.buy=details.buy;
+  if(details.day)stock.date=details.day;
+  if(positive(details.buyFx))stock.buyFx=details.buyFx;
+  if(details.estimated)stock.estimated=true;
+  S.stocks.push(stock);
+  if(isUsStock(stock))updateUsHoldings(exchange,usMarkets.get(exchange));
+  histInsert('stocks',stock,Infinity);
+  render();toast(details.estimated?'Расчётная позиция добавлена':'Акция добавлена в портфель');
+}
 function open(k){
   mode=k;chosen=null;$('dlg').returnValue='';   // Esc закрывает без нового значения — сбрасываем старое
   $('form').innerHTML=F[k]()+`<div class="tools"><button class="btn main" value="ok" id="ok" style="flex:1">Добавить</button><button class="btn" value="cancel" formnovalidate>Отмена</button></div>`;
   if(k==='coins'){
-    const draw=()=>{$('pick').innerHTML=find($('q').value,50).map(r=>`<button type="button" data-r="${esc(r.id)}" class="${r.id===chosen?'on':''}"><span class="ci">${thumb(r)}<span>${esc(label(r))} · ${esc(r.metal)}${r.ser?`<br><small class="note">${esc(r.ser)}</small>`:''}</span></span><b>${fmt(priceOf(r))} ₸</b></button>`).join('')||'<div class="note" style="padding:10px">Не нашлось. Добавьте монету в реестр ниже.</div>';cost()};
+    const draw=()=>{$('pick').innerHTML=find($('q').value,50).map(r=>`<button type="button" data-r="${esc(r.id)}" class="${r.id===chosen?'on':''}"><span class="ci">${thumb(r)}<span>${esc(label(r))} · ${esc(r.metal)}${r.ser?`<br><small class="note">${esc(r.ser)}</small>`:''}</span></span><b>${fmt(priceOf(r))} ₸</b></button>`).join('')||'<div class="note" style="padding:10px">Не нашлось. Свою монету можно добавить в разделе «Рынок».</div>';cost()};
     const cost=()=>{const r=regOf(chosen);$('cost').textContent=r?`Стоимость: ${fmt(priceOf(r)*(+$('qty').value||0))} ₸`:'Выберите монету из реестра'};
     $('q').oninput=draw;$('qty').oninput=cost;
     $('pick').onclick=e=>{const b=e.target.closest('[data-r]');if(b){chosen=b.dataset.r;draw()}};
@@ -496,7 +1161,8 @@ function open(k){
     $('spick').onclick=e=>{const b=e.target.closest('[data-t]');if(b){chosen=b.dataset.t;draw()}};
     draw();
   }
-  $('dlg').showModal();
+  if($('dlg').open)$('form').querySelector('input').focus();
+  else $('dlg').showModal();
 }
 $('dlg').addEventListener('close',()=>{
   const rv=$('dlg').returnValue;
@@ -507,6 +1173,24 @@ $('dlg').addEventListener('close',()=>{
   }
   if(mode==='edit'&&rv==='del'){const k=editK,i=S[k].findIndex(x=>x.id===editId);if(i<0)return;const x=S[k].splice(i,1)[0];render();toast('Удалено',()=>S[k].splice(i,0,x));return}
   if(rv!=='ok')return;
+  if(mode==='stock-lot'){
+    const qty=$('lot-qty').valueAsNumber;
+    if(positive(qty))saveTrackedStock(stockDraft.selection,{
+      qty,buy:$('lot-buy').valueAsNumber,day:$('lot-date').value,buyFx:$('lot-fx')?.valueAsNumber,
+    });
+    return;
+  }
+  if(mode==='stock-estimate'){
+    if(stockDraft.result)saveTrackedStock(stockDraft.selection,stockDraft.result);
+    return;
+  }
+  if(mode==='quote'){
+    const prices=quote.kind==='coins'?S.prices:S.sprices;
+    const field=$('quoteprice');
+    if(field.value==='')delete prices[quote.id];
+    else prices[quote.id]=field.valueAsNumber;
+    render();return;
+  }
   if(mode==='edit')return applyEdit();
   if(mode==='sell')return applySell();
   const g=id=>$(id)?.value;
@@ -520,9 +1204,10 @@ $('dlg').addEventListener('close',()=>{
   if(S[mode].length>n)histInsert(mode,S[mode][S[mode].length-1],Infinity);   // куплено раньше — дорисовываем прошлое
   render();
 });
-$('cards').addEventListener('click',e=>{
+$('main').addEventListener('click',e=>{
+  const q=e.target.closest('[data-quote-kind]');if(q)return openQuote(q.dataset.quoteKind,q.dataset.quoteId);
   const a=e.target.closest('[data-add]');if(a)return open(a.dataset.add);
-  const d=e.target.closest('[data-del]');if(d){const[k,id]=d.dataset.del.split(':');const i=S[k].findIndex(x=>x.id===id);const x=S[k].splice(i,1)[0];render();toast('Удалено',()=>S[k].splice(i,0,x));return}
+  const d=e.target.closest('[data-del]');if(d){const[k,id]=d.dataset.del.split(':');const i=S[k].findIndex(x=>x.id===id);if(i<0)return;const x=S[k].splice(i,1)[0];render();toast('Удалено',()=>S[k].splice(i,0,x));return}
   const ed=e.target.closest('[data-edit]');if(ed){const[k,id]=ed.dataset.edit.split(':');openEdit(k,id)}
 });
 $('cards').addEventListener('keydown',e=>{
@@ -537,7 +1222,10 @@ const nameOf=(k,x)=>esc(line[k](x)[0]);
 const unitKzt=(k,x)=>k==='coins'?priceOf(regOf(x.reg)):toKzt(stPrice(x),stCur(x));   // стоимость одной штуки сейчас, ₸
 const EF={
   coins:x=>`<div class="two"><label>Количество, шт<input id="qty" type="number" min="0" step="1" value="${x.qty}" required></label><label>Цена покупки за шт, ₸<input id="buy" type="number" min="0" value="${x.buy??''}" placeholder="необязательно"></label></div><label>Дата покупки<input id="bdate" type="date" value="${dt(x.date)}"></label>`,
-  stocks:x=>`<div class="two"><label>Количество, шт<input id="qty" type="number" min="0" step="any" value="${x.qty}" required></label><label>Цена покупки за шт<input id="buy" type="number" min="0" step="any" value="${x.buy??''}" placeholder="необязательно"></label></div><label>Дата покупки<input id="bdate" type="date" value="${dt(x.date)}"></label>${x.k?'':`<div class="two"><label>Цена за шт сейчас<input id="price" type="number" min="0" step="0.01" value="${x.price}"></label><label>Валюта<select id="cur"><option value="USD"${x.cur==='USD'?' selected':''}>$ доллар</option><option value="KZT"${x.cur==='KZT'?' selected':''}>₸ тенге</option></select></label></div>`}`,
+  stocks:x=>`<div class="two"><label>Количество, шт<input id="qty" type="number" min="0" step="any" value="${x.qty}" required></label><label>Цена покупки за шт, ${curSign(stCur(x))}<input id="buy" type="number" min="0" step="any" value="${x.buy??''}" placeholder="необязательно"></label></div>
+    <label>Дата покупки<input id="bdate" type="date" value="${dt(x.date)}"></label>
+    ${stCur(x)==='USD'?`<label>Курс доллара при покупке, ₸<input id="buyfx" type="number" min="0.00000001" step="any" value="${x.buyFx??''}" placeholder="Необязательно"></label>`:''}
+    ${x.k||isUsStock(x)?'':`<div class="two"><label>Цена за шт сейчас<input id="price" type="number" min="0" step="0.01" value="${x.price}"></label><label>Валюта<select id="cur"><option value="USD"${x.cur==='USD'?' selected':''}>$ доллар</option><option value="KZT"${x.cur==='KZT'?' selected':''}>₸ тенге</option></select></label></div>`}`,
   deposits:x=>`<label>Банк или название<input id="bank" value="${esc(x.bank)}" required></label><div class="two"><label>Сумма, ₸<input id="amount" type="number" min="0" value="${x.amount}" required></label><label>Ставка, %<input id="rate" type="number" min="0" step="0.1" value="${x.rate}" required></label></div><div class="two"><label>Дата открытия<input id="dstart" type="date" value="${dt(x.start)}"></label><label>Дата окончания<input id="end" type="date" value="${dt(x.end)}" required></label></div>`,
   accounts:x=>`<label>Банк или название<input id="bank" value="${esc(x.bank)}" required></label><div class="two"><label>Остаток<input id="amount" type="number" min="0" step="0.01" value="${x.amount}" required></label><label>Валюта<select id="cur"><option value="KZT"${x.cur==='KZT'?' selected':''}>₸ тенге</option><option value="USD"${x.cur==='USD'?' selected':''}>$ доллар</option></select></label></div>`
 };
@@ -545,7 +1233,9 @@ function openEdit(k,id){
   const x=S[k].find(x=>x.id===id);if(!x)return;
   mode='edit';editK=k;editId=id;$('dlg').returnValue='';
   const canSell=k==='coins'||k==='stocks';
-  $('form').innerHTML=`<div class="head">${k==='coins'?thumb(regOf(x.reg)):icon(k)}<h2>${nameOf(k,x)}</h2></div><div class="sum">Сейчас: <b>${fmt(val[k](x))} ₸</b></div>${EF[k](x)}
+  const result=k==='stocks'?stockReturn(x):null;
+  $('form').innerHTML=`<div class="head">${k==='coins'?thumb(regOf(x.reg)):icon(k)}<h2>${nameOf(k,x)}</h2></div><div class="sum">Сейчас: <b>${fmt(val[k](x))} ₸</b></div>
+    ${result?`<div class="sum">Вложено <b>${money(result.cost,result.cur)}</b> · Прирост или убыток ${returnMarkup(result.cost,result.value,result.cur)}</div>`:''}${EF[k](x)}
     <div class="note">${k==='accounts'?'Остаток стал меньше или больше — впишите новый: на графике будет ступенька на разницу.':'Изменение будет видно на графике сегодня. Даты и цены покупки на прошлую историю не влияют.'}</div>
     <div class="tools"><button class="btn main" value="ok" style="flex:1">Сохранить</button>${canSell?'<button class="btn" type="button" id="tosell">Продать</button>':''}<button class="btn" value="cancel" formnovalidate>Отмена</button></div>
     <div class="tools" style="margin-top:0"><button class="btn danger" value="del" formnovalidate>Удалить</button></div>`;
@@ -579,7 +1269,12 @@ function applyEdit(){
     x.qty=num('qty',x.qty);
     const b=num('buy',0);if(b>0)x.buy=b;else delete x.buy;
     if(g('bdate'))x.date=g('bdate');else delete x.date;
-    if(k==='stocks'&&!x.k){x.price=num('price',x.price);x.cur=g('cur')||x.cur}
+    if(k==='stocks'){
+      const fx=$('buyfx')?.valueAsNumber;
+      if(positive(fx))x.buyFx=fx;else delete x.buyFx;
+      if(!x.k&&!isUsStock(x)){x.price=num('price',x.price);x.cur=g('cur')||x.cur}
+      if(stCur(x)!=='USD')delete x.buyFx;
+    }
     if(!(x.qty>0))S[k]=S[k].filter(y=>y!==x);
   }else{
     x.bank=g('bank')||x.bank;x.amount=num('amount',x.amount);
@@ -593,14 +1288,13 @@ function applySell(){
   const q=Math.min(Math.max(0,+$('sqty').value||0),x.qty),got=Math.max(0,+$('sgot').value||0),to=$('sacc').value;
   if(!(q>0))return;
   const old=JSON.parse(JSON.stringify(S));
-  x.qty=+(x.qty-q).toFixed(6);
+  x.qty=k==='stocks'?+(x.qty-q).toPrecision(15):+(x.qty-q).toFixed(6);
   if(!(x.qty>0))S[k]=S[k].filter(y=>y!==x);
   let where='';
   if(to==='__new'){S.accounts.push({id:uid('a'),bank:'Наличные',amount:got,cur:'KZT'});where=' → «Наличные»'}
   else if(to){const a=S.accounts.find(a=>a.id===to);if(a){a.amount=+(a.amount+(a.cur==='USD'?got/(+S.usd||1):got)).toFixed(2);where=` → «${a.bank}»`}}
   render();toast(`Продано за ${fmt(got)} ₸${where}`,()=>{S=old});
 }
-$('regbody').addEventListener('change',e=>{const id=e.target.dataset.reg;if(!id)return;const v=e.target.value;if(v==='')delete S.prices[id];else S.prices[id]=Math.max(0,+v||0);render()});
 $('addreg').onclick=()=>{const n=$('newcoin').value.trim(),p=+$('newprice').value;if(!n||!(p>=0))return;S.custom.push({id:uid('r'),name:n,metal:'',price:p});$('newcoin').value='';$('newprice').value='';render()};
 $('usd').onchange=()=>{S.usd=Math.max(0,+$('usd').value||0);render()};
 $('gold').onchange=()=>{S.gold=Math.max(0,+$('gold').value||0);render()};
@@ -665,7 +1359,7 @@ const syncErrText=e=>e.status===401?'GitHub не принял токен: про
 function adopt(R){   // данные с другого устройства
   if(!R?.coins)return;
   S=R;S.custom=S.custom||[];S.prices=S.prices||{};S.sprices=S.sprices||{};
-  lastUserFp=null;render();lastPushed=JSON.stringify(S);
+  lastUserFp=null;render();lastPushed=JSON.stringify(S);refreshUsHoldings();
 }
 async function syncNow(){
   if(!sync)return;
@@ -725,15 +1419,72 @@ setInterval(()=>{if(sync&&syncErr&&document.visibilityState==='visible')syncNow(
 syncStatus(sync?'Подключено, синхронизирую…':'Выключена. Включите, чтобы данные на компьютере и телефоне совпадали.');
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S));toast('Данные скопированы')}catch(e){$('imp').hidden=false;$('impText').value=JSON.stringify(S);$('impText').select();toast('Скопируйте текст из поля')}};
 $('showimp').onclick=()=>{$('imp').hidden=!$('imp').hidden};
-$('doimp').onclick=()=>{try{const d=JSON.parse($('impText').value);if(!d.coins)throw 0;const old=S;S=d;render();$('imp').hidden=true;toast('Данные загружены',()=>{S=old})}catch(e){toast('Не получилось прочитать данные')}};
+function readPortfolio(text){
+  const data=JSON.parse(text);
+  const isObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const isText=v=>typeof v==='string';
+  const isNumber=Number.isFinite;
+  const optionalText=v=>v==null||isText(v);
+  const optionalNumber=v=>v==null||isNumber(v);
+  const assets=(list,valid)=>Array.isArray(list)&&list.every(x=>isObject(x)&&isText(x.id)&&valid(x));
+  const prices=v=>v==null||(isObject(v)&&Object.values(v).every(p=>p===''||optionalNumber(p)));
+  const fields={
+    coins:x=>isText(x.reg)&&isNumber(x.qty)&&optionalNumber(x.buy)&&optionalText(x.date),
+    deposits:x=>isText(x.bank)&&isNumber(x.amount)&&isNumber(x.rate)&&isText(x.end)&&optionalText(x.start),
+    accounts:x=>isText(x.bank)&&isNumber(x.amount)&&isText(x.cur),
+    stocks:x=>isText(x.ticker)&&isNumber(x.qty)&&isNumber(x.price)&&isText(x.cur)&&optionalNumber(x.buy)&&optionalText(x.date)&&
+      (x.exchange==null||isUsStock(x))&&(x.buyFx==null||positive(x.buyFx))
+  };
+  if(!isObject(data)||!KINDS.every(({k})=>assets(data[k],fields[k])))throw new Error('Неверные данные портфеля');
+  if(data.custom!=null&&!assets(data.custom,x=>isText(x.name)&&optionalText(x.metal)&&optionalNumber(x.price))){
+    throw new Error('Неверный каталог монет');
+  }
+  if(data.registry!=null&&!assets(data.registry,x=>isText(x.name)))throw new Error('Неверный старый каталог монет');
+  if(![data.usd,data.gold,data.silver].every(optionalNumber)||!prices(data.prices)||!prices(data.sprices)){
+    throw new Error('Неверные котировки');
+  }
+  if(data.usQuotes!=null&&(!isObject(data.usQuotes)||!Object.values(data.usQuotes).every(quote=>isObject(quote)&&positive(quote.p)&&isNumber(quote.ts)))){
+    throw new Error('Неверные котировки акций США');
+  }
+  const {hist,chartP}=data;
+  if(hist!=null&&(!Array.isArray(hist)||!hist.every(p=>Array.isArray(p)&&p.length===2&&p.every(isNumber)))){
+    throw new Error('Неверная история капитала');
+  }
+  if(chartP!=null&&(!Number.isInteger(chartP)||chartP<0||chartP>=PER.length))throw new Error('Неверный период графика');
+  return migratePortfolio(data);
+}
+$('doimp').onclick=()=>{
+  const old=S;
+  try{
+    S=readPortfolio($('impText').value);
+    render();
+  }catch(e){
+    if(S!==old){S=old;render()}
+    toast('Не получилось прочитать данные');
+    return;
+  }
+  $('imp').hidden=true;
+  refreshUsHoldings();
+  toast('Данные загружены',()=>{S=old});
+};
 $('reset').onclick=()=>{const old=S;S=sample();render();toast('Пример восстановлен',()=>{S=old})};
 render();
 const LIVE_OK=/^https?:$/.test(location.protocol);
 // локально — свой сервер (/api/prices), на сайте (GitHub Pages) — prices.json, который собирает GitHub Actions
 const LOCAL=/^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+showView();
+function liveStatus(text,fresh=false){
+  $('live').classList.toggle('on',fresh);
+  $('liveText').textContent=fresh?text:'Котировки';
+  $('quote-status').textContent=text;
+  const label=text+' · Обновить котировки';
+  $('live').title=label;
+  $('live').setAttribute('aria-label',label);
+}
 async function pullLive(force){
   if(!LIVE_OK)return;
-  $('live').textContent='Обновляю цены…';
+  refreshUsHoldings(!!force);
+  liveStatus('Обновляю цены…');
   try{
     const r=await fetch(LOCAL?'/api/prices'+(force?'?force=1':''):'prices.json',{cache:'no-store'});
     if(!r.ok)throw r.status;
@@ -745,10 +1496,10 @@ async function pullLive(force){
     if(d.usd?.data)S.usd=d.usd.data;
     const ts=Math.max(...Object.values(d).map(v=>v.ts||0)),t=new Date(ts*1000);
     const hm=t.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});  // без связи цены могут быть вчерашними — тогда с датой
-    $('live').className='live on';$('live').innerHTML='<span class="lw">Цены обновлены</span><span class="ls">Цены</span> '+esc(t.toDateString()===new Date().toDateString()?hm:t.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' '+hm);
-    $('live').title='Нажмите, чтобы обновить сейчас';
+    const stamp=t.toDateString()===new Date().toDateString()?hm:t.toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' '+hm;
+    liveStatus('Цены на '+stamp,true);
     histOn=true;render();
-  }catch(e){$('live').className='live';$('live').textContent='Нет связи с сервером цен';if(!histOn){histOn=true;render()}}
+  }catch(e){liveStatus('Нет связи с сервером цен');if(!histOn){histOn=true;render()}}
 }
 if(!LIVE_OK){histOn=true;render()}
 $('live').onclick=()=>{if(LIVE_OK)pullLive(true)};

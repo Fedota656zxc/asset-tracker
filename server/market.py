@@ -1,6 +1,9 @@
 """Сбор данных: каталог монет (AgAuTa) с фото (nationalbank.kz), акции (kase.kz), золото и курс (nationalbank.kz).
 Только стандартная библиотека Python."""
-import re, html, json, hashlib, urllib.request, concurrent.futures as cf, difflib
+import re, html, json, hashlib, math, time, urllib.request, concurrent.futures as cf, difflib
+from calendar import timegm
+from datetime import date, datetime, timezone
+from urllib.parse import quote, urlencode
 
 UA = {'User-Agent': 'Mozilla/5.0 (asset-tracker local)'}
 
@@ -26,10 +29,9 @@ def _ssl_context():
                     _ctx = ssl.create_default_context(cafile=f)
     return _ctx
 
-def get(url, timeout=30, tries=3):
+def get(url, timeout=30, tries=3, headers=UA):
     """Страница как текст. Сайты иногда не отвечают — пробуем ещё раз с паузой."""
-    import time
-    req = urllib.request.Request(url, headers=UA)
+    req = urllib.request.Request(url, headers=headers)
     for i in range(tries):
         try:
             return urllib.request.urlopen(req, timeout=timeout, context=_ssl_context()).read().decode('utf-8', 'replace')
@@ -56,6 +58,132 @@ def kase():
                         'cur': td[4], 'p': num(td[5]), 'd': '' if td[7] in ('–', '-') else td[7]})
     return out
 
+STOCK_SYMBOL = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,31}')
+US_STOCK_SYMBOL = re.compile(r'[A-Z0-9][A-Z0-9 .^/_-]{0,31}')
+US_EXCHANGES = {'nasdaq', 'nyse'}
+KASE_CHART = 'https://kase.kz/tv-charts/securities/history'
+NASDAQ_API = 'https://api.nasdaq.com/api'
+NASDAQ_HEADERS = {
+    **UA,
+    'Accept': 'application/json',
+    'Origin': 'https://www.nasdaq.com',
+    'Referer': 'https://www.nasdaq.com/',
+}
+
+def nasdaq_data(path, params):
+    payload = json.loads(get(NASDAQ_API + path + '?' + urlencode(params),
+                             timeout=10, tries=1, headers=NASDAQ_HEADERS))
+    if not isinstance(payload, dict) or not isinstance(payload.get('status'), dict):
+        raise ValueError('Nasdaq вернула неизвестный формат')
+    return payload
+
+def nasdaq_number(value):
+    if not isinstance(value, str):
+        return None
+    result = num(value.replace('$', '').replace('%', '').replace(',', ''))
+    return result if result is not None and math.isfinite(result) else None
+
+def us_stocks(exchange):
+    """Снимок цен и дневных изменений из скринера Nasdaq."""
+    if exchange not in US_EXCHANGES:
+        raise ValueError('неизвестная биржа')
+    payload = nasdaq_data('/screener/stocks', {
+        'exchange': exchange, 'tableonly': 'true', 'download': 'true',
+    })
+    data = payload.get('data')
+    rows = data.get('rows') if isinstance(data, dict) else None
+    if payload['status'].get('rCode') != 200 or not isinstance(rows, list) or not rows:
+        raise ValueError('Nasdaq не вернула список бумаг')
+    listings = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        ticker, name = row.get('symbol'), row.get('name')
+        if not isinstance(ticker, str) or not US_STOCK_SYMBOL.fullmatch(ticker) or not isinstance(name, str):
+            continue
+        listings.append((nasdaq_number(row.get('marketCap')) or 0, {
+            't': ticker, 'n': name, 'p': nasdaq_number(row.get('lastsale')),
+            'change': nasdaq_number(row.get('pctchange')),
+        }))
+    if not listings:
+        raise ValueError('В списке Nasdaq нет корректных бумаг')
+    return [row for _, row in sorted(listings, key=lambda listing: -listing[0])]
+
+def us_stock_history(symbol, until=None):
+    """Дневные цены Nasdaq для бумаг NASDAQ и NYSE в том же формате, что и KASE."""
+    if not US_STOCK_SYMBOL.fullmatch(symbol):
+        raise ValueError('неверный тикер')
+    # В списке класс акций записан как BRK/B, а история Nasdaq использует BRK.B.
+    code = quote(symbol.replace('/', '.'), safe='')
+    today = datetime.now(timezone.utc).date()
+    end = until or today
+    # Для старых дат Nasdaq отдаёт полный ряд при запросе до сегодняшнего дня.
+    # После загрузки оставляем только торговые дни до выбранной даты включительно.
+    payload = nasdaq_data('/quote/' + code + '/historical', {
+        'assetclass': 'stocks', 'fromdate': date.fromordinal(max(1, end.toordinal() - 370)).isoformat(),
+        'todate': today.isoformat(), 'limit': 5000 if until else 500,
+    })
+    status = payload['status']
+    messages = status.get('bCodeMessage')
+    if status.get('rCode') == 400 and isinstance(messages, list) and any(
+        isinstance(message, dict) and message.get('code') == 1001 for message in messages
+    ):
+        return []
+    data = payload.get('data')
+    table = data.get('tradesTable') if isinstance(data, dict) else None
+    if status.get('rCode') != 200 or not isinstance(data, dict):
+        raise ValueError('Nasdaq не вернула историю торгов')
+    rows = table.get('rows') if isinstance(table, dict) else None
+    if rows is None and data.get('totalRecords', 0) in (0, '0', None):
+        return []
+    if not isinstance(rows, list):
+        raise ValueError('Nasdaq вернула неверный формат истории')
+    points = {}
+    cutoff = timegm(end.timetuple()) + 86400 - 1
+    for row in rows:
+        try:
+            day = timegm(datetime.strptime(row['date'], '%m/%d/%Y').utctimetuple())
+            close = nasdaq_number(row.get('close'))
+            if close is not None and close > 0:
+                points[day] = [day, close, nasdaq_number(row.get('low')), nasdaq_number(row.get('high'))]
+        except (KeyError, TypeError, ValueError):
+            continue
+    if rows and not points:
+        raise ValueError('Nasdaq вернула историю без корректных цен')
+    return [points[day] for day in sorted(points) if day <= cutoff]
+
+def stock_history(symbol, until=None):
+    """Дневные цены из графика KASE. Каждая строка — дата UTC, закрытие, минимум, максимум."""
+    if not STOCK_SYMBOL.fullmatch(symbol):
+        raise ValueError('неверный тикер')
+    end = timegm(until.timetuple()) + 86400 - 1 if until else int(time.time())
+    query = urlencode({'symbol': 'ALL:' + symbol, 'resolution': 'D',
+                       'from': end - 370 * 86400, 'to': end, 'countback': 300})
+    data = json.loads(get(KASE_CHART + '?' + query, timeout=7, tries=1))
+    if not isinstance(data, dict):
+        raise ValueError('KASE вернула неверный формат истории')
+    if data.get('s') == 'no_data':
+        return []
+    columns = [data.get(key) for key in ('t', 'c', 'l', 'h')]
+    if data.get('s') != 'ok' or not all(isinstance(col, list) for col in columns):
+        raise ValueError('KASE вернула неверный формат истории')
+    if len({len(col) for col in columns}) != 1:
+        raise ValueError('даты и цены в истории KASE не совпадают')
+
+    def price(value):
+        if type(value) in (int, float) and math.isfinite(value) and value > 0:
+            return value
+        return None
+
+    rows = {}
+    for day, close, low, high in zip(*columns):
+        close = price(close)
+        if type(day) is int and 0 < day <= end and close is not None:
+            rows[day] = [day, close, price(low), price(high)]
+    if not rows:
+        raise ValueError('KASE вернула историю без корректных цен')
+    return [rows[day] for day in sorted(rows)]
+
 # ---------- золото и курс ----------
 def gold():
     h = get('https://nationalbank.kz/ru/gold/zoloto')
@@ -63,10 +191,13 @@ def gold():
     m = re.search(r'Стоимость 1 (\d{4}-\d\d-\d\d) (\d{1,3}(?: \d{3})*\.\d\d)', t)
     return (num(m.group(2)), m.group(1)) if m else (None, None)
 
-def usd():
-    h = get('https://nationalbank.kz/rss/get_rates.cfm?fdate=' + __import__('datetime').date.today().strftime('%d.%m.%Y'))
-    m = re.search(r'<title>USD</title>\s*<description>([\d.]+)', h)
-    return float(m.group(1)) if m else None
+def usd(day=None):
+    day = day or date.today()
+    h = get('https://nationalbank.kz/rss/get_rates.cfm?fdate=' + day.strftime('%d.%m.%Y'),
+            timeout=10, tries=1)
+    m = re.search(r'<title>USD</title>\s*<description>([\d.,]+)', h)
+    price = num(m.group(1)) if m else None
+    return price if price and price > 0 else None
 
 # ---------- фото монет с nationalbank.kz ----------
 NB = 'https://nationalbank.kz'
