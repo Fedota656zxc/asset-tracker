@@ -1,7 +1,7 @@
 // «Мои активы»: работа без интернета на сайте (GitHub Pages).
 // Страница и prices.json — сначала из сети (так всегда свежая версия), без сети — из кэша.
 // Иконки и шрифты — из кэша. Фото монет не кэшируем: их сотни, они чужие и тяжёлые.
-const CACHE = 'aktivy-v1';   // поменять номер, если изменились иконки или manifest (они берутся из кэша)
+const CACHE = 'aktivy-v2';   // обновляем также стратегию кэширования рыночных данных
 const CORE = ['./', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 
@@ -44,6 +44,7 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') return e.respondWith(networkFirst(req, './', 4000));
   if (url.origin === location.origin) {
     if (url.pathname.endsWith('/prices.json')) return e.respondWith(networkFirst(req, 'prices.json', 6000));
+    if (/\/(market|history)\//.test(url.pathname)) return e.respondWith(networkFirst(req, req, 6000));
     return e.respondWith(cacheFirst(req));
   }
   if (FONTS.test(req.url)) return e.respondWith(cacheFirst(req));

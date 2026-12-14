@@ -365,7 +365,7 @@ dialog::backdrop{background:rgba(10,15,25,.5);backdrop-filter:blur(2px)}
     <div class="us-meta"><p class="note" id="usstatus" role="status"></p><button class="btn" type="button" id="usreload">Обновить</button></div>
     <ul class="market-list" id="usbody"></ul>
     <div class="market-more"><p class="note" id="uscount"></p><button class="btn" type="button" id="usmore" hidden>Показать ещё</button></div>
-    <p class="note"><a href="https://www.nasdaq.com/market-activity/stocks/screener" target="_blank" rel="noopener">Скринер Nasdaq ↗</a> · Цена и изменение за торговый день</p>
+    <p class="note"><a href="https://www.nasdaq.com/market-activity/stocks/screener" target="_blank" rel="noopener">Скринер Nasdaq ↗</a> · Цена и изменение за торговый день. При недоступности Nasdaq — дневные цены Yahoo Finance.</p>
   </section>
  </section>
  <section id="settings" class="view" aria-labelledby="settings-title" hidden>
@@ -740,15 +740,15 @@ function drawK(){
 $('rq').oninput=drawReg;$('kq').oninput=drawK;
 function drawUsMarket(){
   const snapshot=usMarkets.get(activeUs),rows=snapshot?.rows;
-  const local=LIVE_OK&&LOCAL;
+  const local=LIVE_OK;
   $('usq').disabled=!rows;
   $('usreload').hidden=!local;
   $('usreload').disabled=!!snapshot?.loading;
-  if(!local)$('usstatus').textContent='Котировки доступны при локальном запуске приложения.';
-  else if(snapshot?.loading)$('usstatus').textContent='Обновляю котировки Nasdaq…';
-  else if(snapshot?.error&&!rows)$('usstatus').textContent='Не удалось загрузить котировки Nasdaq.';
-  else if(snapshot?.error||snapshot?.stale)$('usstatus').textContent='Показан сохранённый снимок котировок Nasdaq.';
-  else if(rows)$('usstatus').textContent='Nasdaq · получено '+new Date(snapshot.ts*1000).toLocaleString('ru-RU',{
+  if(!local)$('usstatus').textContent='Откройте приложение через сайт или локальный сервер.';
+  else if(snapshot?.loading)$('usstatus').textContent='Обновляю котировки…';
+  else if(snapshot?.error&&!rows)$('usstatus').textContent='Не удалось загрузить котировки. Нажмите «Обновить».';
+  else if(rows)$('usstatus').textContent=(snapshot.error||snapshot.stale?'Сохранённые данные · ':'')+
+    (snapshot.source||'Nasdaq')+(snapshot.daily?' · дневные цены':'')+' · получено '+new Date(snapshot.ts*1000).toLocaleString('ru-RU',{
     day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'
   });
   else $('usstatus').textContent='';
@@ -783,7 +783,7 @@ function updateUsHoldings(exchange,snapshot){
   return changed;
 }
 async function loadUsMarket(exchange,force=false){
-  if(!LIVE_OK||!LOCAL)return;
+  if(!LIVE_OK)return;
   let snapshot=usMarkets.get(exchange);
   if(snapshot?.loading)return;
   if(!force&&snapshot?.fetchedAt&&Date.now()-snapshot.fetchedAt<5*60*1000){
@@ -796,10 +796,11 @@ async function loadUsMarket(exchange,force=false){
   try{
     const params=new URLSearchParams({exchange});
     if(force)params.set('force','1');
-    const response=await fetch('/api/us-market?'+params,{cache:'no-store'});
+    const response=await fetch(LOCAL?'/api/us-market?'+params:'market/'+exchange+'.json',{cache:'no-store'});
     if(!response.ok)throw new Error('Список недоступен');
     const loaded=await response.json();
     if(!Array.isArray(loaded.rows)||!loaded.rows.length)throw new Error('Пустой список');
+    if(!LOCAL&&Date.now()/1000-loaded.ts>48*3600)loaded.stale=true;
     Object.assign(snapshot,loaded,{fetchedAt:Date.now(),error:false});
     if(updateUsHoldings(exchange,snapshot))render();
   }catch(e){
@@ -935,8 +936,8 @@ function drawStockHistory(selection,days){
 async function loadStockHistory(selection){
   const status=$('stock-status');
   const {provider,exchange}=selection;
-  if(!LIVE_OK||!LOCAL){
-    status.textContent=`График доступен при локальном запуске. Историю также можно открыть на сайте ${provider}.`;
+  if(!LIVE_OK){
+    status.textContent='Для загрузки истории откройте приложение через сайт или локальный сервер.';
     return;
   }
   const retry=$('stock-retry');
@@ -955,7 +956,8 @@ async function loadStockHistory(selection){
     $('stock-history').hidden=false;
     $('stock-method').hidden=false;
     $('stock-quote').hidden=exchange==='kase';
-    status.textContent=history.stale?'Показана последняя сохранённая история.':'';
+    status.textContent=(history.stale?'Показана сохранённая история · ':'')+
+      (history.source||provider)+(history.ts?' · получено '+new Date(history.ts*1000).toLocaleString('ru-RU'):'');
     $('stock-history').onclick=event=>{
       const period=event.target.closest('[data-days]');
       if(period)drawStockHistory(selection,+period.dataset.days);
@@ -970,9 +972,20 @@ async function loadStockHistory(selection){
 async function requestStockHistory({exchange,id},until){
   const params=new URLSearchParams({exchange,symbol:id});
   if(until)params.set('until',until);
-  const response=await fetch('/api/stock-history?'+params,{cache:'no-store'});
+  const file=Array.from(new TextEncoder().encode(id),byte=>byte.toString(16).padStart(2,'0')).join('');
+  const response=await fetch(LOCAL?'/api/stock-history?'+params:`history/${exchange}/${file}.json`,{cache:'no-store'});
   if(!response.ok)throw new Error('История торгов недоступна.');
-  return response.json();
+  const history=await response.json();
+  if(history.unavailable||!Array.isArray(history.points))throw new Error('Источник пока не предоставил историю этой бумаги.');
+  if(!LOCAL){
+    history.stale=history.stale||Date.now()/1000-history.ts>48*3600;
+    if(until){
+      const end=Date.parse(until+'T00:00:00Z')/1000+86399;
+      history.points=history.points.filter(point=>point[0]<=end);
+      if(!history.points.length)throw new Error('Эта дата раньше опубликованной истории. Выберите более позднюю дату.');
+    }
+  }
+  return history;
 }
 function openQuote(kind,id){
   const coin=kind==='coins',us=!!US_MARKETS[kind];
@@ -987,7 +1000,7 @@ function openQuote(kind,id){
   const auto=coin?autoP(row):null;
   const base=coin?(row.price??(auto.src?auto.p:null)):row.p;
   const price=base==null?'—':format(base)+' '+unit;
-  const source=coin?(row.price!=null?'Цена в каталоге':quoteLabel[auto.src]||'Цена в каталоге'):us?'Цена в списке Nasdaq':'Цена KASE';
+  const source=coin?(row.price!=null?'Цена в каталоге':quoteLabel[auto.src]||'Цена в каталоге'):us?'Цена в списке '+esc(usMarkets.get(kind)?.source||'Nasdaq'):'Цена KASE';
   const historyUrl=us?`https://www.nasdaq.com/market-activity/stocks/${id.toLowerCase().split('/').map(encodeURIComponent).join('/')}/historical`:
     `https://kase.kz/ru/investors/${row.kind==='GDR'?'depts':'shares'}/${encodeURIComponent(id)}`;
   const facts=coin?[
@@ -998,7 +1011,7 @@ function openQuote(kind,id){
     ${coin?'':'<button class="btn stock-close" value="cancel" formnovalidate aria-label="Закрыть карточку">✕</button>'}</div>
     <div class="sum"${coin?'':' id="stock-quote"'}>${source} <b>${price}</b>${!coin&&row.d?' · '+esc(row.d):''}</div>
     ${coin?'':`<div class="tools stock-actions"><button class="btn main" type="button" id="add-tracked-stock">Добавить в портфель</button>
-      ${LIVE_OK&&LOCAL?'<button class="btn" type="button" id="estimate-stock">Рассчитать вложение</button>':''}</div>`}
+      ${LIVE_OK?'<button class="btn" type="button" id="estimate-stock">Рассчитать вложение</button>':''}</div>`}
     ${coin?`<dl class="facts">${facts.filter(([,value])=>value).map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>`:stockAnalysis(historyUrl,provider)}
     ${pricing?`<label>${coin?'Своя цена':'Своя цена для портфеля'}, ${unit}<input id="quoteprice" type="number" min="0" step="any" value="${esc(pricing[id]??'')}" placeholder="По котировке"></label>
       <div class="tools"><button class="btn main" value="ok">Сохранить цену</button>${coin?'<button class="btn" value="cancel" formnovalidate>Закрыть</button>':''}</div>`:''}`;
@@ -1017,9 +1030,9 @@ function currentMarketPrice(selection){
   return usMarkets.get(selection.exchange)?.rows?.find(row=>row.t===selection.id)?.p??selection.row.p;
 }
 async function purchaseUsdRate(day){
-  const response=await fetch('/api/usd-rate?'+new URLSearchParams({date:day}),{cache:'no-store'});
+  const response=await fetch(LOCAL?'/api/usd-rate?'+new URLSearchParams({date:day}):'market/usd-history.json',{cache:'no-store'});
   if(!response.ok)throw new Error('Курс доллара за эту дату недоступен.');
-  const {rate}=await response.json();
+  const data=await response.json(),rate=LOCAL?data.rate:data.rates?.[day];
   if(!positive(rate))throw new Error('Курс доллара за эту дату недоступен.');
   return rate;
 }
@@ -1035,7 +1048,7 @@ function openStockLot(selection){
     <div class="tools stock-actions"><button class="btn main" id="lot-save" value="ok">Добавить</button><button class="btn" type="button" id="stock-back">Назад</button></div>`;
   $('stock-back').onclick=()=>openQuote(selection.kind,id);
   $('lot-qty').focus();
-  if(!LOCAL||cur!=='USD')return;
+  if(!LIVE_OK||cur!=='USD')return;
   const draft=stockDraft,field=$('lot-fx'),date=$('lot-date'),status=$('lot-fx-status'),save=$('lot-save');
   let autoValue='',request;
   field.oninput=()=>{autoValue='';request=null;save.disabled=false;status.textContent=''};
@@ -1069,6 +1082,7 @@ function openInvestmentEstimate(selection){
       <label>Валюта суммы<select id="estimate-cur"><option value="KZT">Тенге (₸)</option><option value="USD">Доллары ($)</option></select></label>
     </div>
     <label>Дата вложения<input id="estimate-date" type="date" value="${shiftFromToday(-1)}" max="${localDate(new Date())}" required></label>
+    ${LOCAL?'':'<p class="note">Расчёт доступен в пределах опубликованной истории: около года для KASE и двух лет для акций США.</p>'}
     <div class="tools stock-actions"><button class="btn main" type="button" id="estimate-run">Рассчитать</button><button class="btn" type="button" id="stock-back">Назад</button></div>
     <p class="note investment-sub" id="estimate-status" role="status"></p>
     <div id="estimate-result" hidden>
