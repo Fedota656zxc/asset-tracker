@@ -10,6 +10,7 @@ from tempfile import NamedTemporaryFile
 from urllib.parse import parse_qs, quote, urlsplit
 sys.path.insert(0, os.path.dirname(__file__))
 import market
+import us_fallback
 try: sys.stdout.reconfigure(encoding='utf-8', line_buffering=True)
 except Exception: pass
 
@@ -79,7 +80,7 @@ def cached_stock_data(path, ttl, field, fetcher, force=False):
             if previous and previous[field]:
                 return {**previous, 'stale': True}
             raise
-        result = {'ts': time.time(), field: data}
+        result = {'ts': time.time(), **(data if isinstance(data, dict) else {field: data})}
         temporary = None
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,18 +100,18 @@ def cached_stock_data(path, ttl, field, fetcher, force=False):
 
 def get_us_market(exchange, force=False):
     path = US_MARKET_DIR / (exchange + '.json')
-    return cached_stock_data(path, US_MARKET_TTL, 'rows', lambda: market.us_stocks(exchange), force)
+    return cached_stock_data(path, US_MARKET_TTL, 'rows', lambda: us_fallback.quotes(exchange), force)
 
 def get_stock_history(symbol, exchange='kase', until=None):
     if until is not None:
-        fetcher = market.stock_history if exchange == 'kase' else market.us_stock_history
+        fetcher = market.stock_history if exchange == 'kase' else us_fallback.history
         path = HISTORY_DIR / exchange / 'entry' / quote(symbol, safe='') / (until.isoformat() + '.json')
         return cached_stock_data(path, 24 * 3600, 'points', lambda: fetcher(symbol, until))
     if exchange == 'kase':
         path = HISTORY_DIR / (symbol + '.json')
         return cached_stock_data(path, HISTORY_TTL, 'points', lambda: market.stock_history(symbol))
     path = HISTORY_DIR / exchange / (quote(symbol, safe='') + '.json')
-    return cached_stock_data(path, HISTORY_TTL, 'points', lambda: market.us_stock_history(symbol))
+    return cached_stock_data(path, HISTORY_TTL, 'points', lambda: us_fallback.history(symbol))
 
 def parse_market_date(text):
     parsed = date.fromisoformat(text)
